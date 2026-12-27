@@ -36,9 +36,10 @@ below came from them (details and commits in [docs/RESEARCH.md](docs/RESEARCH.md
 BMW, iDrive and M are trademarks of BMW AG. M Track is not made, approved or supported by BMW. It uses no BMW
 artwork, fonts or logos, and includes no BMW code (the head unit supplies its own SDK at install).
 
-One picture in this repository is BMW's, and it is not part of the app: `emulator/page/g21-door.jpg`, the car with its
-driver's door open as a G21's own cluster shows it, taken from photos of that cluster. The emulator and the screenshots
-of an open door use it, to show what the driver sees.
+Two pictures in this repository are BMW's, and they are not part of the app: `emulator/page/g21-door.jpg`, the car with
+its driver's door open, and `emulator/page/g21-belts.png`, the seat belts' figure with the car from above, as a G21's own
+cluster shows them, taken from photos of that cluster. The emulator and the screenshots of an open door use them, to show
+what the driver sees.
 
 ## Trademarks and BMW's design
 

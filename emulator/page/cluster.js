@@ -8,7 +8,7 @@
  *     each glyph a quad sampling the distance-field atlas
  *   - order: class (ambient, content, overlay, alert), then z, then the newer on top; only while the panel is
  *     shown or lingering
- * Under it, a stand-in for BMW's own cluster (not BMW's artwork, but for the car with its open door): gauges, the car's badge (a grey box), the right-hand BC card in slot 0x200
+ * Under it, a stand-in for BMW's own cluster (not BMW's artwork, but for the two pictures below): gauges, the car's badge (a grey box), the right-hand BC card in slot 0x200
  * (the KOMBI takes it off screen while the panel shows), the bottom strip with the gear letter. Over it, the
  * telltales (the panel is under them on the car) and the hood line (the car view).
  * ?only=1 shows just the 1920 x 720 stage (screenshots); ?car=0 starts without the car view.
@@ -29,9 +29,11 @@
     const bctx = document.getElementById('backdrop').getContext('2d');
     const octx = document.getElementById('over').getContext('2d');
     let scene = null, car = null, app = null;
-    // the car with its driver's door open as the G21's own cluster shows it: out of two photos of that cluster, straightened onto
-    // the panel's pixels. The picture is BMW's; only this page uses it, the app has no part of it
-    const G21 = new Image(); G21.src = 'g21-door.jpg';
+    // two pictures the G21's own cluster shows while a door is open, out of photos of that cluster, straightened onto the panel's
+    // pixels: the car with its driver's door open, and the seat belts' figure with the car from above. The pictures are BMW's;
+    // only this page uses them, the app has no part of them
+    const picture = (file) => { const i = new Image(); i.src = file; return i; };
+    const G21 = picture('g21-door.jpg'), BELTS = picture('g21-belts.png');
     window.__emu = { frames: 0, errors: [], ready: false };
 
     /* ---------------- GL helpers ---------------- */
@@ -388,14 +390,7 @@
             ctx.fillStyle = '#04060b'; ctx.fillRect(694, 600, 534, 120);
             ctx.fillStyle = bar; ctx.beginPath(); lip(); ctx.lineTo(1226, 720); ctx.lineTo(694, 720); ctx.closePath(); ctx.fill();
             ctx.strokeStyle = '#f4f1ea'; ctx.lineWidth = 5.4; ctx.beginPath(); lip(); ctx.stroke();
-            // a belted figure, and the car from above with its rear seats red (simple shapes, not BMW's art)
-            ctx.fillStyle = '#f2f3f5'; ctx.beginPath(); ctx.arc(840, 618, 11, 0, Math.PI * 2); ctx.fill();
-            ctx.fillRect(821, 633, 38, 42); ctx.fillRect(824, 678, 13, 30); ctx.fillRect(843, 678, 13, 30);
-            ctx.strokeStyle = '#24232a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(818, 670); ctx.lineTo(862, 634); ctx.stroke();
-            ctx.fillStyle = '#6b6c72'; ctx.beginPath(); ctx.moveTo(930, 618); ctx.quadraticCurveTo(912, 654, 930, 692); ctx.lineTo(1104, 696); ctx.quadraticCurveTo(1120, 654, 1104, 613); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = '#1b1c21'; ctx.fillRect(968, 624, 26, 60);
-            ctx.strokeStyle = '#d5d6da'; ctx.lineWidth = 3; ctx.strokeRect(1002, 631, 18, 17); ctx.strokeRect(1002, 662, 18, 17);
-            ctx.fillStyle = '#e0242a'; [628, 648, 667].forEach((y) => ctx.fillRect(1038, y, 26, 16));
+            if (BELTS.naturalWidth) ctx.drawImage(BELTS, 800, 602);     // a belted figure, and the car from above with its rear seats red
         }
         // BMW's list (the steering wheel's roller) in slot 0x202: it has the panel's place (a stand-in, not BMW's art)
         if (scene && scene.faults.list) {

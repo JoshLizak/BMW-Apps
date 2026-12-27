@@ -79,7 +79,7 @@ the set speed; white and other steps have not been seen there yet. **Diagnostics
 ![BMW's own car and bar while a door is open](screenshots/26-door-open.png)
 
 When a door opens, BMW's own picture of the car shows in the middle, with BMW's own bar "Door open." under it (in the
-screenshots the car is the G21's, from photos of its cluster, and the bar is the emulator's stand-in). BMW takes its car
+screenshots the cars are the G21's, from photos of its cluster, and the bars the emulator's stand-ins). BMW takes its car
 away after a while, so after 8 s, before BMW's map can show there, M Track's gear and speed are back and BMW's bar stays
 under them: [its seat-belt overview](screenshots/29-door-open-long.png) before the engine has been started, else
 ["Door open."](screenshots/34-door-open-long-message.png). M Track's opening begins at that bar's bright line, so nothing

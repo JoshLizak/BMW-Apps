@@ -7,7 +7,7 @@
   run since you got in, it begins at the line of "Door open."; before the start, at the line of the seat-belt bar, as before. (If BMW shows "Door open." before the start, the strip is still there.)
 - **The opening's edge lies within the bright line now**, for each of BMW's bars ("Door open.", the seat belts, 3 °C or colder, "Vehicle key missing"). It let 1 to 2 px above the line through.
 - *Diagnostics → Car signals → Display* says with each door that opens whether the engine has run.
-- Emulator and screenshots: the car with its open door is the G21's own picture, from photos of its cluster, in place of a drawn one. The app is the same.
+- Emulator and screenshots: the car with its open door, and the one from above in the seat-belt bar, are the G21's own pictures, from photos of its cluster, in place of drawn ones. The app is the same.
 
 ## M Track 0.6.5 (2026-12-27)
 

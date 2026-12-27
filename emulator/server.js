@@ -329,7 +329,7 @@ function startApp() {
 
 /* ---------------- the page ---------------- */
 const PAGE = path.join(__dirname, 'page');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
 function body(req) { return new Promise((resolve) => { let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => { try { resolve(JSON.parse(b || '{}')); } catch (e) { resolve({}); } }); }); }
 
 function killFile() { return path.join(NO_CENTRE ? DATA : path.join(ROOT, 'preview', 'emu', APP_ID), 'DISABLE'); }
