@@ -8,7 +8,7 @@
  *     each glyph a quad sampling the distance-field atlas
  *   - order: class (ambient, content, overlay, alert), then z, then the newer on top; only while the panel is
  *     shown or lingering
- * Under it, a stand-in for BMW's own cluster (not BMW's artwork): gauges, the car's badge (a grey box), the right-hand BC card in slot 0x200
+ * Under it, a stand-in for BMW's own cluster (not BMW's artwork, but for the car with its open door): gauges, the car's badge (a grey box), the right-hand BC card in slot 0x200
  * (the KOMBI takes it off screen while the panel shows), the bottom strip with the gear letter. Over it, the
  * telltales (the panel is under them on the car) and the hood line (the car view).
  * ?only=1 shows just the 1920 x 720 stage (screenshots); ?car=0 starts without the car view.
@@ -29,6 +29,9 @@
     const bctx = document.getElementById('backdrop').getContext('2d');
     const octx = document.getElementById('over').getContext('2d');
     let scene = null, car = null, app = null;
+    // the car with its driver's door open as the G21's own cluster shows it: out of two photos of that cluster, straightened onto
+    // the panel's pixels. The picture is BMW's; only this page uses it, the app has no part of it
+    const G21 = new Image(); G21.src = 'g21-door.jpg';
     window.__emu = { frames: 0, errors: [], ready: false };
 
     /* ---------------- GL helpers ---------------- */
@@ -343,24 +346,16 @@
             ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.arc(536, 620, 34, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#16181c'; ctx.font = '500 34px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String((car && car.limit) || 90), 536, 632);
         }
-        // BMW's own door picture while a door is open, drawn by the KOMBI under the panel (a stand-in, not BMW's art; at
-        // the places fitted on photos of the G21): the car in 3D with the open door red (x 743-1155, y 293-502) and the
-        // message bar "Door open." with its small car (x 700-1222, y 602-692) and the warning triangle (1258, 613). BMW
+        // BMW's own door picture while a door is open, drawn by the KOMBI under the panel, at the places fitted on photos of
+        // the G21: the car in 3D with the open door red (x 743-1155, y 293-502; its own picture) and the message bar
+        // "Door open." with its small car (x 700-1222, y 602-692) and the warning triangle (1258, 613), both stand-ins. BMW
         // takes them away again, the car (doorGone 1) and the bar (2) each at its own time; the odometer is where the bar was, or
         // its seat-belt overview as a bar of its own, 13 px higher (3)
         const bmwDoor = car && car.door && !car.doorGone, bmwKey = car && !car.door && !!car.key, bmwCold = car && !car.door && !!car.coldBar, bmwBar = bmwKey || bmwCold || (car && car.door && !(car.doorGone > 1)), belts = car && car.door && car.doorGone === 3;
         if (!bmwBar && !belts) { ctx.fillStyle = '#f2f3f5'; ctx.font = '600 32px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Total 23810 km', 945, 692); }
         if (bmwDoor) {
             ctx.fillStyle = '#04060b'; ctx.fillRect(700, 170, 520, 432);
-            const poly = (pts, fill) => { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.fill(); };
-            poly([[748, 392], [800, 352], [905, 318], [1040, 302], [1120, 340], [1152, 400], [1150, 452], [1100, 486], [900, 498], [790, 470], [750, 430]], '#74777d');
-            poly([[820, 356], [905, 326], [1035, 312], [1100, 345], [1020, 362], [900, 372]], '#9a9da3');
-            poly([[842, 372], [900, 376], [1016, 366], [1084, 352], [1096, 392], [1010, 408], [850, 414]], '#23262c');
-            poly([[1104, 356], [1146, 404], [1144, 440], [1098, 398]], '#15171b');
-            [[838, 474, 30], [1060, 488, 30]].forEach((w) => { ctx.fillStyle = '#17191d'; ctx.beginPath(); ctx.arc(w[0], w[1], w[2], 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#b9bcc2'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(w[0], w[1], w[2] - 9, 0, Math.PI * 2); ctx.stroke(); });
-            poly([[772, 372], [806, 352], [816, 440], [800, 470], [776, 484], [766, 430]], '#e0242a');       // the open door
-            poly([[1108, 446], [1148, 436], [1146, 452], [1110, 462]], '#e0242a');                             // a tail light
-            ctx.fillStyle = '#5d6470'; ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('(stand-in for BMW\'s own door picture)', 955, 536);
+            if (G21.naturalWidth) ctx.drawImage(G21, 716, 276);        // its driver's door is open, whichever the emulator's are
         }
         if (bmwBar) {
             // a soft grey plate under a bright lip whose ends slope down

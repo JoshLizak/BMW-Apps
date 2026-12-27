@@ -23,8 +23,9 @@ npm run emu          # cluster at http://localhost:8090, centre screen at http:/
 ```
 
 - **Cluster page** (8090): the 1920 × 720 panel over a stand-in for BMW's own cluster. The stand-in is not BMW's
-  artwork; it shows the gauges, the slot 0x200 BC card (which the KOMBI hides while a theme shows), the bottom
-  strip with BMW's gear letter, the telltales above the theme, and the hood line ("Car view").
+  artwork, but for one picture: the car with its open door is the one a G21 shows, from photos of its cluster
+  (`emulator/page/g21-door.jpg`). It shows the gauges, the slot 0x200 BC card (which the KOMBI hides while a theme
+  shows), the bottom strip with BMW's gear letter, the telltales above the theme, and the hood line ("Car view").
 - **Controls:** drive (a looping simulated diesel drive), parked, or manual sliders; the driving-mode buttons; the
   BC button (as the car's stalk and BC-page signals); a Check Control message (with its name, as the cluster's
   `ccList` carries it); the driver's door open (the scenarios can
@@ -73,6 +74,6 @@ open and the panel shown.
 
 ## What the emulator cannot show
 
-The KOMBI's GPU (shader compile, frame rate, colours on the real LCD), the real visible area and BMW's own
-artwork, which signals this car sends and how often, cluster-render's real timing and link to the KOMBI, and the
+The KOMBI's GPU (shader compile, frame rate, colours on the real LCD), the real visible area and the rest of BMW's
+own artwork, which signals this car sends and how often, cluster-render's real timing and link to the KOMBI, and the
 real HMI around the centre screen. See [VERIFICATION.md](VERIFICATION.md) for the parked test that covers them.
