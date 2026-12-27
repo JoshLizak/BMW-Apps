@@ -66,7 +66,7 @@ function doorWindow(cv, P, k, bottom) {
     cv.strokeRoundRect(a[0], a[1], t.w * k, (bottom - y) * k, 4, 1, '#ffffff30');
     cv.text('BMW\'s door picture', c[0], c[1], Math.max(9, 24 * k), '#8d929c', { align: 'center', literal: true });
 }
-/** BMW's own bar through its window (style 5, without a door open 6): its outline along the lip `b`. */
+/** BMW's own bar through its window (style 5 its seat-belt overview, 6 a message's): its outline along the lip `b`. */
 function bmwBar(cv, P, k, b) {
     const w = C.CAR.doorWindow.bottom, pts = [P(w.x + 6, 716)];
     for (let x = w.x + 6; x <= w.x + w.w - 6; x += 10) {
@@ -250,8 +250,8 @@ function draw(cv, x0, y0, k, m) {
         if (style > 1 && style < 4) doorWindow(cv, P, k, notice ? C.PANELS.doorNotice.tri[1] - 24 : C.CAR.doorWindow.bottom.y + C.CAR.doorWindow.bottom.h);
         if (notice) doorNotice(cv, P, k, msg);
         else if (style === 1) messageBar(cv, P, k, msg);
-        else if (style > 4) bmwBar(cv, P, k, style === 5 ? C.CAR.doorWindow.bar : C.CAR.doorWindow.msgBar);
-        if (msg[2]) triangle(cv, P, k, style === 5 ? [C.PANELS.doorNotice.tri[0], C.CAR.doorWindow.bar.triY] : style > 2 ? C.PANELS.doorNotice.tri : C.PANELS.message.tri, msg[2]);
+        else if (style > 4) bmwBar(cv, P, k, style === 5 ? C.CAR.doorWindow.beltBar : C.CAR.doorWindow.msgBar);
+        if (msg[2]) triangle(cv, P, k, style === 5 ? [C.PANELS.doorNotice.tri[0], C.CAR.doorWindow.beltBar.triY] : style > 2 ? C.PANELS.doorNotice.tri : C.PANELS.message.tri, msg[2]);
         if (view.show.centre !== false) {
             // gear, setup bars, rule, speed
             const gg = V.gearGlyphs(m.t || {});

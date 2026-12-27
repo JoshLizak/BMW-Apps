@@ -27,7 +27,7 @@
 | `mt_signals.js` | subscriptions (must match `app.json` signals) and getter polling for speed, rpm and the tyres |
 | `mt_decode.js` | raw fields to values (null for invalid) |
 | `mt_telemetry.js` | last valid value per signal, with freshness and which interface it came from |
-| `mt_clock.js` | the clock every age, hold and wait counts on (`process.hrtime`); `Date` is only for times shown and kept |
+| `mt_clock.js` | the clock every age, hold and wait counts on (`process.hrtime`), and one that goes on while the head unit sleeps between two drives (`os.uptime`); `Date` is only for times shown and kept |
 | `mt_steps.js` | long work a little at a time, M Track's own frames in between: the head unit's interface list (megabytes) is parsed and searched so |
 | `mt_guard.js` | `blocker()` (priority-ordered release reasons), `Supervisor` (1 s show hold), error guard |
 | `mt_rpm.js` | scale from settings and profile, cold-engine limit, shift lights with hysteresis and app-switched flash |

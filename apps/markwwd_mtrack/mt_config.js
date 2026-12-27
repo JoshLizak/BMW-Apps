@@ -66,18 +66,19 @@ const CAR = {
      * y 293-502), under it the rear seat-belt overview when BMW shows it (x 698-1215, y 466-594) and the message
      * bar "Door open." (x 700-1220, y 604-695). When a door opens M Track opens these two windows onto it
      * (setting doorView) and takes its own gear and speed out of the way. BMW takes its picture away after a while with
-     * the door still open: its map is there then, and in place of the bar its seat-belt overview as a bar of its own or its
-     * odometer (y 660-697). So `top` closes after doorSec, and of `bottom` BMW's bar alone stays open, from the upper edge
-     * of its bright lip down (`bar`): the overview's, the higher one (measured on a photo: y 588.8 between x 750 and 1170,
-     * its ends sloping down to y 601 at x 709 and 1210; "Door open." has its lip 13 px lower). `top` keeps clear of BMW's
-     * own speed readout, which ends near x 690 at y 330-380; `bottom` runs from "0" to "0" and down to the panel's foot,
-     * so BMW's bottom row is not cut. Without a door open BMW's bar there is a message's (3 °C or colder, the missing key), with
-     * the lip of "Door open.": the window begins at that one (`msgBar`), because BMW's map goes on down to y 603 and stood
-     * above and in the bar's place once it had gone (a photo). (BMW's triangle, at x 1258, y 613, is under the right bracket's "0" and stays
-     * covered; M Track's stands above the lip, `triY`.)
+     * the door still open: its map is there then, down to y 603. So `top` closes after doorSec, and of `bottom` BMW's bar
+     * alone stays open, from the upper edge of its bright lip down: anything open above it shows the map. BMW has two bars
+     * there, and which one shows goes by the engine (mt_engine.js _ran):
+     *   msgBar    a message's: "Door open.", 3 °C or colder, the missing key. The lip at y 602 between x 750 and 1172
+     *   beltBar   its seat-belt overview as a bar of its own, 13 px higher: y 588.8 between x 750 and 1170, its ends sloping
+     *             down to y 601 at x 709 and 1210
+     * (both measured on photos). `top` keeps clear of BMW's own speed readout, which ends near x 690 at y 330-380; `bottom`
+     * runs from "0" to "0" and down to the panel's foot, so BMW's bottom row (its odometer, y 660-697) is not cut. (BMW's
+     * triangle, at x 1258, y 613, is under the right bracket's "0" and stays covered; M Track's stands above the lip, over
+     * the overview's at `triY`.)
      */
     doorWindow: { top: { x: 716, y: 272, w: 488, h: 196 }, bottom: { x: 694, y: 456, w: 532, h: 264 }, fade: 12,
-        bar: { cx: 960, y: 588, half: 214, triY: 558 }, msgBar: { cx: 961, y: 602, half: 211 } },
+        beltBar: { cx: 960, y: 588.8, half: 214, triY: 558 }, msgBar: { cx: 961, y: 602, half: 211 } },
     /** BMW's seat-belt telltale, drawn over the panel */
     belt: [587, 663, 626, 700],
 };
@@ -318,6 +319,8 @@ const TIMING = {
     bcDebounceMs: 800,       // the stalk and the BC page id report the same click: once within this
     demoMaxMs: 90000,
     parkedKmh: 3,
+    ranMs: 600000,           // after this long with the engine off a door that opens is someone getting in again
+    sleptMs: 5000,           // the head unit has slept at least this long since: a new drive (the two clocks agree within 1 s else)
 };
 
 /** In the app's data folder: the kill file; the car's speed-limit signals' changes; a mark while those are subscribed. */

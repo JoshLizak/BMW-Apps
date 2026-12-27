@@ -311,12 +311,14 @@
             if (!car || car.limAssist !== false) ctx.fillText('ASSIST', 334, 408);
             ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(322, 378, 11, Math.PI * 0.75, Math.PI * 1.9); ctx.stroke();
         }
-        // the map area (slot 0x100), drawn by BMW
-        ctx.fillStyle = '#0c1a2c'; ctx.fillRect(700, 170, 520, 432);
-        ctx.fillStyle = '#284a6e'; ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BMW map / assist view', 960, 360);
-        // (its roads go on down to y 603, fading: measured on a photo of the G21)
+        // the map area (slot 0x100), drawn by BMW: down to y 603, as bright and fading as on a photo of the G21, so that a gap
+        // over one of BMW's bars is seen here too
+        const map = ctx.createLinearGradient(0, 170, 0, 603);
+        [[170, '#1c4468'], [560, '#3c79b2'], [580, '#3c79b2'], [588, '#35608b'], [591, '#305076'], [594, '#2b3e5e'], [598, '#2b3341'], [603, '#25292d']].forEach((p) => map.addColorStop((p[0] - 170) / 433, p[1]));
+        ctx.fillStyle = map; ctx.fillRect(700, 170, 520, 433);
+        ctx.fillStyle = '#a9c8e6'; ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BMW map / assist view', 960, 360);
         const road = ctx.createLinearGradient(0, 560, 0, 604);
-        road.addColorStop(0, '#aeb4bd'); road.addColorStop(0.6, '#8d939c'); road.addColorStop(1, 'rgba(12,26,44,0)');
+        road.addColorStop(0, '#c4c9d2'); road.addColorStop(0.6, '#a9adb8'); road.addColorStop(1, 'rgba(37,41,45,0)');
         ctx.strokeStyle = road; ctx.lineWidth = 5; ctx.beginPath(); [[884, 872], [889, 893], [1112, 1122]].forEach((x) => { ctx.moveTo(x[0], 560); ctx.lineTo(x[1], 604); }); ctx.stroke();
         // the HMI's right-hand widget, slot 0x200: off screen while the panel shows (cluster-render README)
         const panelOn = scene && (scene.panel.state === 'shown' || scene.panel.state === 'lingering');

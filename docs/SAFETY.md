@@ -40,8 +40,8 @@ it should, and never shows numbers it does not have.
 - **With a door open, BMW's own notice shows** (default): BMW's picture of the car and its bar "Door open." through M Track's
   windows; after the first seconds M Track's gear and speed cover the middle again and BMW's bar stays, for as long as BMW
   shows it. M Track's white warning triangle stands above it until everything is closed (BMW's own lies under a numeral).
-  Covered then is what BMW shows in the middle, the rear seat-belt overview included. The red seat-belt light keeps its
-  window, and BMW's telltales and Check Control pop-ups come first as always. *Diagnostics → While a door is open* can
+  Covered then is what BMW shows in the middle, the rear seat-belt overview included; where that is a bar of its own under the
+  speed, it stays seen. The red seat-belt light keeps its window, and BMW's telltales and Check Control pop-ups come first as always. *Diagnostics → While a door is open* can
   show M Track's bar "Door open." instead of BMW's until everything is closed, or BMW's whole display.
 - **The message bar is M Track's own notice, never a replacement.** BMW's Check Control pop-up comes first: M
   Track gives way to it, but for one message that BMW's own bar shows through M Track's window (below). The bar (an open door; afterwards the message's name; a triangle while a message is active)

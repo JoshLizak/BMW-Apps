@@ -32,7 +32,7 @@ const Un = require('./mt_units');
 const Sg = require('./mt_signals');
 const Probe = require('./mt_probe');
 const { flashOff } = require('./mt_sign');
-const { mono } = require('./mt_clock');
+const { mono, boot } = require('./mt_clock');
 let Targets = [];
 try { Targets = require('./mt_probe_targets'); if (!Array.isArray(Targets)) Targets = []; } catch (e) { Targets = []; }
 const { Signals } = Sg;
@@ -61,6 +61,7 @@ class Engine extends EventEmitter {
         this.dataDir = o.dataDir || process.cwd();
         this.now = o.now || mono;       // every age and hold; Date only for the times shown
         this.mono = o.mono || mono;
+        this.boot = o.boot || boot;     // goes on while the head unit sleeps
         this.source = o.signals;
         this.OutClass = o.Out || ClusterOut;
         this.socketPath = o.socket || null;
@@ -142,6 +143,10 @@ class Engine extends EventEmitter {
         this.pop = new SignPop(); // M Track's speed-limit sign in motion
         this.frost = new Frost(); // BMW's warning at 3 °C or colder, and whether its bar may be there now
         this.frostNow = false;
+        this.ran = null;          // whether the engine has run since the driver got in (_ran; null: the car has sent no revs yet)
+        this.ranAt = null;        // when it last did, how long the head unit had slept by then, and when the revs last came
+        this.sleptBy = 0;
+        this.revsAt = null;
         this.decision = { show: false, reason: 'starting', close: false };
         this.ticks = 0;
         this.rate = { msgs: new Rate(), frames: new Rate(), sent: new Rate(), read: new Rate() };
@@ -473,7 +478,7 @@ class Engine extends EventEmitter {
                     if (was && ['FL', 'FR', 'RL', 'RR'].some((c) => d[c] && !was[c])) this.doorOpenAt = now;
                     this.doorState = d;
                     const names = ['FL', 'FR', 'RL', 'RR'].filter((c) => d[c]).join(' ');
-                    if (names !== this.doorNames) { this.doorNames = names; this.doorMoveAt = now; this._noteSlots('doors: ' + (names || 'closed')); }
+                    if (names !== this.doorNames) { this.doorNames = names; this.doorMoveAt = now; this._noteSlots('doors: ' + (names ? names + (this.ran === null ? '' : this.ran ? ' (the engine has run)' : ' (the engine has not run yet)') : 'closed')); }
                     t.set('doors', ['FL', 'FR', 'RL', 'RR'].filter((c) => d[c]).join(' ') || 'closed');
                 }
                 break;
@@ -640,18 +645,31 @@ class Engine extends EventEmitter {
         // a door (setting doorView): BMW's own door picture through M Track's windows, or M Track's bar alone (the demo
         // keeps its own middle). BMW takes its picture away while the door is still open and nothing says when: the
         // window onto the car closes doorSec after the last door opened, before what is behind it shows. Then M
-        // Track's gear and speed are back until everything is closed: over BMW's own bar, whose window stays open
-        // ('bmwbar'), or over M Track's notice ('after') where that is the choice
+        // Track's gear and speed are back until everything is closed: over BMW's own bar, whose window stays open (a
+        // message's, 'bmwbar', or its seat-belt overview, 'beltbar': _ran), or over M Track's notice ('after') where that is the choice
         // (BMW's bar says that the key is missing: M Track's own notice does not cover it)
         const choice = this.keyNow ? 'window' : this.get('doorView') || 'window', since = num(this.doorOpenAt) ? now - this.doorOpenAt : -1;
         const fresh = since >= 0 && since < Math.max(1, Math.min(60, Number(this.get('doorSec')) || 8)) * 1000;
-        const view = mask && !this.demo && (choice === 'window' || choice === 'notice') ? (fresh ? choice : choice === 'window' ? 'bmwbar' : 'after') : 'bar';
+        const view = mask && !this.demo && (choice === 'window' || choice === 'notice') ? (fresh ? choice : choice !== 'window' ? 'after' : this.ran || this.keyNow ? 'bmwbar' : 'beltbar') : 'bar';
         let text = '';
         if (mask) text = 'Door open';
         else if (active && num(this.ccNewAt) && now - this.ccNewAt >= 0 && now - this.ccNewAt < T.ccHoldMs + T.msgShowMs) text = cc.m ? cc.m.name : V.CC_TEXT;
         const triangle = active ? (cc.red ? 3 : 2) : (mask ? 1 : 0);
         if (!mask && (this.frostNow || this.keyNow) && !this.demo) return { text: '', doors: 0, triangle, view: 'bmwbar', own: this.keyNow ? 'key' : 'cold' };
         return { text, doors: mask, triangle, view };
+    }
+    /**
+     * Whether the engine has run since the driver got in. Under an open door BMW's bar is its message "Door open." then, and
+     * none after the drive; before the engine's start it is its seat-belt overview, whose line is higher. Nothing the car
+     * sends names the bar: on the photos of the G21 it goes by this. Over again once the car has sent no revs for goneMs or
+     * the head unit has slept (the car was off), or ranMs after the engine stopped.
+     */
+    _ran(now) {
+        const rpm = this.tele.status('rpm', T.rpmStaleMs) === 'present' ? this.tele.get('rpm') : null, slept = this.boot() - now;
+        if (num(rpm)) this.revsAt = now;
+        if (num(rpm) && rpm > 0) { this.ranAt = now; this.sleptBy = slept; }
+        else if (this.ranAt !== null && (now - this.revsAt >= T.goneMs || slept - this.sleptBy >= T.sleptMs || now - this.ranAt >= T.ranMs)) this.ranAt = null;
+        if (this.revsAt !== null) this.ran = this.ranAt !== null;
     }
     /** BMW's warning that it is 3 °C or colder: its bar is seen through M Track for barSec (mt_frost.js). */
     _frost(now) {
@@ -926,6 +944,7 @@ class Engine extends EventEmitter {
         const s = this._state(now);
         const was = this.decision.show, d = this.decision = this.sup.decide(s, now);
         this._noteShown(was, d, now);
+        this._ran(now);
         this._frost(now);
         this._key(now);
         // the connection: closed for off / kill / error trip, else kept (hidden layers stay loaded)

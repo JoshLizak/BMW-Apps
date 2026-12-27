@@ -197,7 +197,7 @@ hidden, as are km/h, the second speed, OFF, the mode and M Track's own message; 
 layers above the picture (`PANELS.doorSpeed`: 40 px figures, baseline 240). The bottom window ended at y 700 until 0.4.7,
 and its soft edge ran through BMW's mileage (y 660-697).
 
-## An open door, step by step (0.4.9, 0.5.1, 0.5.2)
+## An open door, step by step (0.4.9, 0.5.1, 0.5.2, 0.6.6)
 
 Photos of the G21 show that BMW takes its picture away after a while with the door still open. Its map, its mileage and
 pieces of its bottom line then stood in the two windows. No signal says when the picture goes, and M Track cannot keep it.
@@ -206,18 +206,35 @@ pieces of its bottom line then stood in the two windows. No signal says when the
 | When | The middle | The bottom row |
 |---|---|---|
 | a door opens, for `doorSec` (8 s, a setting) | BMW's picture through the upper window, the speed small above (`u_msg.x` 2) | BMW's own bar "Door open." through the lower window |
-| after that, until everything is closed | M Track's gear and speed, that window closed (`u_msg.x` 5) | BMW's own bar, still: "Door open." or the seat-belt overview; M Track's triangle above its right end |
+| after that, until everything is closed | M Track's gear and speed, that window closed (`u_msg.x` 5 or 6) | BMW's own bar, still: the seat-belt overview (5) or "Door open." (6); M Track's triangle above its right end |
 | another door opens | as the first row again | |
 
 - This is the default again since 0.5.1 (`window`): an open door looks as BMW draws it. Until 0.5.0 M Track's notice came
   in place of BMW's bar when the car's window closed.
-- In the second row the lower window is open only from the upper edge of the bar's lip down (`CAR.doorWindow.bar`): BMW's
-  map ends there. BMW has two bars, and the seat-belt overview's line is 13 px higher than that of "Door open."; which of
-  them shows is not known from any signal. The window follows the higher one: y 588, and beyond 214 px from x 960 it falls
-  as 0.0085 s² for 35 px, then 0.6 px per px. (0.5.1 followed the lower one, y 602, and cut the other's line off.) Over
-  "Door open." a strip of about 13 px of BMW's map can show, fading into the bar's own shadow. A darker strip there
-  looked worse on the photos: it left a second, dim line.
-- The triangle stands at y 558 there, 12 px clear of the higher line; in M Track's own notice it stays at y 570.
+- In the second row the lower window is open only from the bright line of BMW's bar down: BMW's map goes on down to y 603, so
+  whatever is open above the line shows a strip of it. BMW has two bars, and the seat-belt overview's line is 13 px higher
+  than that of "Door open.". No signal names the one that shows, but on the photos of the G21 it goes by the engine (0.6.6):
+
+  | The engine | BMW's bar under an open door | The window begins at |
+  |---|---|---|
+  | not started yet: the driver gets in | the seat-belt overview | y 588.8 (`CAR.doorWindow.beltBar`, `u_msg.x` 5) |
+  | idling | "Door open." | y 602 (`CAR.doorWindow.msgBar`, 6) |
+  | switched off after the drive | none, its mileage | y 602 (6) |
+
+  `_ran()` in `mt_engine.js` keeps whether the engine has run since the driver got in. It starts over once the car has sent no
+  revs for 3 s or the head unit has slept (the car was off), or 10 min after the engine stopped. The head unit can sleep between
+  two drives with M Track in its memory, and M Track's own clock stands still then: a second one that goes on (`boot()` in
+  `mt_clock.js`) shows it, as in cluster-render. "Vehicle key missing" is a message's bar too, whatever the engine does.
+  The *Display* list has "the engine has run" or "has not run yet" with each door that opens: a photo of it beside one of the
+  bar can prove the rule wrong.
+- The line's ends: beyond 214 px from x 960 (in the lower bar 211 from x 961) the window's edge falls as 0.0085 s² for 35 px,
+  then 0.6 px per px. It is 1.5 px soft and lies within the bright line, which is 5 to 6 px thick: nothing above the line is
+  open (0.6.6; before that its softness let 1 to 2 px through there).
+- 0.5.1 followed the lower bar always and cut the overview's line off; 0.5.2 to 0.6.5 followed the higher one, and over
+  "Door open." a strip of 13 px of BMW's map stood above the line (reported from the G21, December 27).
+- Left as it is: with "Door open." before the engine has been started the strip still shows; and with the engine started while
+  a door is open, the overview's line is cut off for as long as BMW still shows it.
+- The triangle stands at y 558 over the higher bar, 12 px clear of its line; over the lower one, and in M Track's own notice, at y 570.
 - M Track's triangle stands for BMW's own, which lies under the right "0". It takes a Check Control message's colour
   while one is active; the message's name waits, because its place is BMW's bar's.
 - When BMW takes its bar away with the door still open, its mileage shows in the same place, whole, with the ends of its
@@ -234,12 +251,12 @@ pieces of its bottom line then stood in the two windows. No signal says when the
 
 ## The warning at 3 °C or colder (0.6.0)
 
-BMW's display shows it in its bar under the speed, where "Door open." stands. M Track opens a window there like that of an open door's second row, but lower (`u_msg.x` 6, `CAR.doorWindow.msgBar`),
+BMW's display shows it in its bar under the speed, where "Door open." stands. M Track opens the window of "Door open." there (`u_msg.x` 6, `CAR.doorWindow.msgBar`),
 and draws nothing of its own. (0.5.9 drew a bar with a snowflake; it was taken out again.) No message M Track reads is known to say that BMW's warning is there, so the time comes from the
 outside temperature (`mt_frost.js`):
 
 - Due at 3.0 °C or colder with the engine running or the car moving, once; again after 6 °C or more (which also ends it), or after 60 s parked with the engine off.
-- The window begins at the lip of "Door open." (y 602 in the middle, its ends as in that bar), not at the seat-belt overview's (588): that one comes with an open door. BMW's map goes on down to y 603, fading (a photo of the G21,
+- The window begins at the lip of "Door open." (y 602 in the middle, its ends as in that bar), not at the seat-belt overview's (588.8): that one comes with an open door. BMW's map goes on down to y 603, fading (a photo of the G21,
   December 26, straightened on M Track's 14 numerals: mean error 0.2 px), so 0.6.0 to 0.6.3 showed pieces of its roads above the bar's place and in it once the bar had gone.
 - The window is open for `barSec` (20 s, a setting; 8 s in 0.6.3) from then on, not from when M Track shows: before that BMW's display showed it by itself. This bar's own time is not known. If it goes earlier (it does: the same photo), the ends of
   BMW's bottom line and its bottom row show there for the rest. No signal says that the bar has gone, and the map's slot does not either: a photo shows the map above BMW's own bar.
@@ -254,7 +271,7 @@ M Track stays and opens the same window as for the cold warning (`u_msg.x` 6), a
 - The window is open until `basicList` reports the message INAKTIV, or for `barSec` (20 s, the cold warning's setting too) where the list does not carry it; on the way never longer than that. If BMW takes its bar away earlier, what is under it shows there.
 - `newCCMessage` and `basicList` both say that a message is new, in no known order, and only the first has the name. Standing still, one without a name waits `ccNameMs` (0.25 s) for it.
   Once named, the number is known for the next time. Sent again while the key is still away, the message keeps the number the list has for it (0.6.2).
-- An open door has its own view before it, always with BMW's own bar then, whatever *While a door is open* says, and with that view's higher window. The cold warning has the same bar: whichever BMW shows is seen.
+- An open door has its own view before it, always with BMW's own bar then, whatever *While a door is open* says, and with this window, not the seat-belt overview's (0.6.6). The cold warning has the same bar: whichever BMW shows is seen.
 
 ## M Track's own speed-limit sign (0.3.4)
 

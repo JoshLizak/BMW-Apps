@@ -1,5 +1,13 @@
 # Changelog
 
+## M Track 0.6.6 (2026-12-27)
+
+- **No strip of BMW's map above its bar while a door is open.** With the engine on, BMW's bar is "Door open.", and M Track's opening began 13 px above it: where BMW's other bar, the taller one with the
+  seat belts, has its bright line. BMW's map stood in between. No signal says which of the two shows, but on the photos of the G21 it goes by the engine, and now the opening does too: once the engine has
+  run since you got in, it begins at the line of "Door open."; before the start, at the line of the seat-belt bar, as before. (If BMW shows "Door open." before the start, the strip is still there.)
+- **The opening's edge lies within the bright line now**, for each of BMW's bars ("Door open.", the seat belts, 3 °C or colder, "Vehicle key missing"). It let 1 to 2 px above the line through.
+- *Diagnostics → Car signals → Display* says with each door that opens whether the engine has run.
+
 ## M Track 0.6.5 (2026-12-27)
 
 - **The tyres' temperatures are right on a car that shows psi and °C** (issue #3: −13 °C in place of 9 °C on a Z4). The car sends them in the degrees it is set to, and M Track took psi to mean °F.

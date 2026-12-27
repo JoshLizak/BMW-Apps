@@ -266,11 +266,11 @@ function build(input) {
     // an open door (setting doorView): 2 BMW's own picture and bar through its windows (CAR.doorWindow), 3 the picture with
     // M Track's notice in place of BMW's bar: M Track's gear, speed and mode make room, the speed stands small above.
     // 4: BMW's picture has had its time; no window, M Track's gear and speed, the notice until everything is closed.
-    // 5: the same after 2: BMW's own bar stays, through a window along its lip (CAR.doorWindow.bar)
-    // 6: no door: BMW's display warns there that it is 3 °C or colder, or says that the car's key is missing (own); that bar
-    // has a lower lip (CAR.doorWindow.msgBar)
+    // 5, 6: the same after 2: BMW's own bar stays, through a window along its lip. 5 its seat-belt overview (`beltbar`,
+    // CAR.doorWindow.beltBar), 6 a message's, whose lip is lower (`bmwbar`, msgBar): "Door open.", or without a door its
+    // warning that it is 3 °C or colder, or that the car's key is missing (own)
     const im = input.message || {}, bmwsBar = !im.doors && !!im.own;
-    const doorStyle = im.doors || bmwsBar ? { window: 2, notice: 3, after: 4, bmwbar: bmwsBar ? 6 : 5 }[im.view] || 0 : 0, doorView = doorStyle === 2 || doorStyle === 3, notice = doorStyle === 3 || doorStyle === 4;
+    const doorStyle = im.doors || bmwsBar ? { window: 2, notice: 3, after: 4, beltbar: 5, bmwbar: 6 }[im.view] || 0 : 0, doorView = doorStyle === 2 || doorStyle === 3, notice = doorStyle === 3 || doorStyle === 4;
 
     // background: black, BMW's gear letter open, the side blocks' hairlines and the tyre symbol
     const bw = C.CAR.badgeWindow;

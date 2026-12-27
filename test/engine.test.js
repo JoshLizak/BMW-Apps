@@ -55,19 +55,21 @@ function rig(over, dataDir) {
     const fns = [];
     const st = { get: (k) => v[k], set: (k, x) => { v[k] = x; fns.forEach((f) => f(k, x)); }, onChange: (f) => fns.push(f) };
     let t = 1e9;
-    const eng = new Engine({ log: quiet, settings: st, signals: null, dataDir: dataDir || os.tmpdir(), Out: FakeOut, now: () => t });
+    const eng = new Engine({ log: quiet, settings: st, signals: null, dataDir: dataDir || os.tmpdir(), Out: FakeOut, now: () => t, boot: () => t + r.slept });
     eng.started = t;
     st.onChange((k) => eng._setting(k));
     const r = {
         eng, st,
+        slept: 3.6e6,          // for how long the head unit has slept since it was switched on: its own clock stands still then
         now: () => t,
         go(ms) { t += ms; eng._tick(); },
         feed(iface, field, value) { eng._signal(iface, field, value); },
         /** ms of driving at kmh (the car's values fresh every 100 ms), a tick after each. */
         run(ms, kmh, stage) { for (let i = 0; i < ms; i += 100) { r.drive(kmh, stage); r.go(100); } },
+        rpm: 1800,             // what the engine turns at; null: the car sends no revs
         drive(kmh, stage) {
             r.feed(V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: kmh === null ? 65535 : Math.round(kmh / 0.015625) });
-            r.feed(CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 1800 * 4 });
+            if (r.rpm !== null) r.feed(CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: r.rpm * 4 });
             if (stage) r.feed(VI, 'statusGearboxDrive', { statusActualStageDrive: stage, statusActualGearDrive: stage === 'D' ? 'G3' : 'N_OR_P' });
         },
         /** Driving in SPORT with the Check Control list read: shown after the hold. */
@@ -230,7 +232,7 @@ module.exports = {
         r.out.content = r.out.content.concat('slot 0x110 status 2: 0x1000777 class 0 map 1');
         r.run(1500, 0, 'P');
         const l = r.eng.slotLines();
-        assert.ok(l.some((x) => /doors: \S+$/.test(x)) && l.some((x) => /0x110: in use . 0x1000777 shown/.test(x)), l.join('\n'));
+        assert.ok(l.some((x) => /doors: \S+ \(the engine has run\)$/.test(x)) && l.some((x) => /0x110: in use . 0x1000777 shown/.test(x)), l.join('\n'));
         r.feed(DOORS, 'CentralLockingSystemAndPanelStatus', door({}));
         r.run(C.TIMING.slotDoorMs + 4000, 0, 'P');
         const m = r.out.asked;
@@ -612,12 +614,12 @@ module.exports = {
         assert.deepStrictEqual([at().uniforms.bg.u_msg, at().show.centre], [[2, 0, 0, 0], false], 'BMW\'s car and bar, nothing of M Track\'s own');
         r.run(700, 0, 'P');
         const v = at();
-        assert.deepStrictEqual(v.uniforms.bg.u_msg, [5, 0, 1, 0], '8 s: the car\'s window closed, BMW\'s bar open; no car of M Track\'s own');
+        assert.deepStrictEqual(v.uniforms.bg.u_msg, [6, 0, 1, 0], '8 s: the car\'s window closed, BMW\'s bar open; no car of M Track\'s own');
         const seen = (x) => [x.show.centre, x.texts.speed && x.texts.speed.text, x.texts.unit.text, x.texts.doorSpeed.text, x.texts.doorUnit.text];
         assert.deepStrictEqual(seen(v), seen(closed), 'the middle as when driving');
         assert.deepStrictEqual([v.texts.msg.text, v.texts.mode.text], ['', ''], 'nothing of M Track\'s own over BMW\'s bar');
         r.run(60000, 0, 'P');
-        assert.deepStrictEqual([r.eng.decision.show, at().uniforms.bg.u_msg], [true, [5, 0, 1, 0]]);
+        assert.deepStrictEqual([r.eng.decision.show, at().uniforms.bg.u_msg], [true, [6, 0, 1, 0]]);
         put({ DRD: 1, PSDR: 1 });
         r.run(1000, 0, 'P');
         assert.strictEqual(at().uniforms.bg.u_msg[0], 2, 'another door: BMW shows its picture anew');
@@ -626,7 +628,7 @@ module.exports = {
         r.feed(CCM, 'basicList', [{ ccmId: 41, activeState: 'AKTIV' }]);
         r.feed(KI2, 'newCCMessage', { cCIdentifer: 41, cCShortName: 'Reifendruck', cCColor: 'YELLOW' });
         r.run(C.TIMING.ccHoldMs + C.TIMING.showHoldMs + 200, 0, 'P');
-        assert.deepStrictEqual([at().uniforms.bg.u_msg, at().texts.msg.text], [[5, 0, 2, 0], '']);
+        assert.deepStrictEqual([at().uniforms.bg.u_msg, at().texts.msg.text], [[6, 0, 2, 0], '']);
         put({});
         r.run(200, 0, 'P');
         assert.deepStrictEqual(r.eng._message(r.now()), { text: 'Reifendruck', doors: 0, triangle: 2, view: 'bar' });
@@ -639,6 +641,50 @@ module.exports = {
         // above walking pace BMW's whole display, as ever
         o.run(300, C.TIMING.doorMovingKmh + 1, 'D');
         assert.deepStrictEqual([o.eng.decision.show, o.eng.decision.reason], [false, 'door']);
+    },
+    'BMW\'s bar under an open door: its seat belts\' until the engine has run, then "Door open.", after the drive too'() {
+        const BELTS = 5, DOOR = 6, style = (r) => r.eng.out.view.uniforms.bg.u_msg[0];
+        const put = (r, o) => r.feed(DOORS, 'CentralLockingSystemAndPanelStatus', door(o));
+        // a door opens and stays open until BMW's picture of the car has gone
+        const opens = (r) => { put(r, {}); r.run(200, 0, 'P'); put(r, { DRD: 1 }); r.run(8200, 0, 'P'); assert.strictEqual(r.eng.decision.show, true, r.eng.decision.reason); return style(r); };
+        // getting in: everything is on, the engine not started yet
+        const r = rig();
+        r.rpm = 0; r.show(0, 'P');
+        assert.strictEqual(opens(r), BELTS);
+        r.run(30000, 0, 'P'); assert.strictEqual(style(r), BELTS, 'for as long as it is not started');
+        assert.ok(r.eng.tableLog.some((x) => x.text === 'doors: FL (the engine has not run yet)'), 'written down for the Display list');
+        r.rpm = 780; r.run(100, 0, 'P'); assert.strictEqual(style(r), DOOR, 'started: at once');
+        // the engine idles, then stops at the end of the drive: BMW shows its mileage there
+        assert.strictEqual(opens(r), DOOR);
+        r.rpm = 0; r.run(5000, 0, 'P'); assert.strictEqual(style(r), DOOR);
+        r.run(90000, 0, 'P'); assert.strictEqual(opens(r), DOOR, 'someone gets out a while later');
+        // a long time after it, or once the car was off: as if just got in
+        put(r, {}); r.run(C.TIMING.ranMs, 0, 'P'); assert.strictEqual(opens(r), BELTS);
+        [[C.TIMING.rpmStaleMs + C.TIMING.goneMs + 300, BELTS], [C.TIMING.rpmStaleMs + 500, DOOR]].forEach((c) => {
+            const o = rig();
+            o.show(50, 'D'); o.rpm = 0; o.run(1000, 0, 'P');
+            o.rpm = null; o.run(c[0], 0, 'P'); assert.strictEqual(o.eng.decision.show, false, 'no revs, no M Track');
+            o.rpm = 0; o.run(C.TIMING.showHoldMs + 300, 0, 'P');
+            assert.strictEqual(opens(o), c[1], c[0] + ' ms without revs');
+        });
+        // the head unit slept with M Track in its memory, and the car sends its revs as if nothing had been (its clock did not go
+        // on): a new drive; the second clock's steps of a second are no sleep
+        [[8 * 3.6e6, BELTS], [40000, BELTS], [1000, DOOR]].forEach((c) => {
+            const o = rig();
+            o.show(50, 'D'); o.rpm = 0; o.run(2000, 0, 'P'); o.slept += c[0]; o.run(1000, 0, 'P');
+            assert.strictEqual(opens(o), c[1], 'asleep for ' + c[0] + ' ms');
+            o.rpm = 780; o.run(300, 0, 'P'); assert.strictEqual(style(o), DOOR, 'started');
+        });
+        // the first door of an app that has not heard the engine yet: nothing is said about it
+        const f = rig(); f.go(10); put(f, { DRD: 1 }); assert.ok(f.eng.tableLog.some((x) => x.text === 'doors: FL') && f.eng.ran === null);
+        // M Track's own notice has no window at all; "Vehicle key missing" is a message too, whatever the engine does
+        const n = rig({ doorView: 'notice' });
+        n.rpm = 0; n.show(0, 'P'); assert.strictEqual(opens(n), 4);
+        const k = rig();
+        k.rpm = 0; k.show(0, 'P'); k.run(C.TIMING.ccBaseMs, 0, 'P');
+        k.feed(KI2, 'newCCMessage', { cCIdentifer: 57, cCShortName: 'Vehicle key missing', cCColor: 'YELLOW' }); k.feed(CCM, 'basicList', [{ ccmId: 57, activeState: 'AKTIV' }]);
+        assert.strictEqual(opens(k), DOOR);
+        k.feed(CCM, 'basicList', [{ ccmId: 57, activeState: 'INAKTIV' }]); k.run(1000, 0, 'P'); assert.strictEqual(style(k), BELTS, 'the key is back, the engine still not started');
     },
     'an open door with M Track\'s bar (setting): BMW\'s own picture for doorSec, then M Track\'s gear and speed; the notice until everything is closed'() {
         const r = rig({ doorView: 'notice' });
@@ -1523,6 +1569,7 @@ module.exports = {
                 const s = { enabled: true, link: 'ready', target: 'shown', theme: 'mtrack', speedAt: eng.tele.validAt('speed'), rpmAt: eng.tele.validAt('rpm') };
                 assert.strictEqual(Gd.blocker(s, eng.now()), '', 'the clock moved by ' + step + ' ms');
             });
+            assert.ok(Math.abs(require(A + 'mt_clock').boot() - require('os').uptime() * 1000) < 1500);
             const a = mono();
             assert.ok(mono() >= a);
         } finally { Date.now = real; }

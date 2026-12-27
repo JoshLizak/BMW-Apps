@@ -76,8 +76,11 @@ the cluster with a phone. Write down what Diagnostics says at each step.
 Only after all of this works parked, try a short drive in SPORT on an empty road, with a passenger watching
 the cluster. Never change settings while driving.
 
-## After installing 0.6.5
+## After installing 0.6.6
 
+- **No map above BMW's bar (0.6.6):** parked, M Track showing. (1) With the engine on, open a door and wait until M Track's gear and speed are back: "Door open." should have its bright line and nothing of BMW's
+  map above it. (2) After the drive, the engine switched off, open a door: BMW's mileage, no map. (3) Getting in, before the start, leave the door open: BMW's seat-belt bar with its whole bright line.
+  If a strip of the map shows or a line is cut off, photograph it, and then *Diagnostics → Car signals → Display*: it has "the engine has run" or "has not run yet" with the door.
 - **The units (0.6.5):** the line under the units on *BC and units* says what the car is set to: "bar, °C, l/100 km" on the G21. Compare the tyre pressures and temperatures with BMW's own tyre page
   and the average consumption with BMW's trip data. Then change a unit in the car's settings (parked): M Track should follow within about 2 s, the tyres' temperatures with dashes in between.
   If the line says "The car has not said its units yet", or a value differs from BMW's, photograph *Diagnostics* with its *Signals* list.
@@ -145,9 +148,8 @@ the cluster. Never change settings while driving.
   Track may stay.
 - **A door, parked** (0.5.2; M Track showing, engine running or ignition on, in P): open the driver's door. BMW's own car
   and BMW's own bar "Door open." should show for 8 s, then M Track's gear and speed in the middle with BMW's bar still under
-  them. Photograph it then, with the bar "Door open." and with the seat-belt overview: is the bright line whole, and does the map above
-  "Door open." show enough to disturb? *Diagnostics → Car signals → Display* right after it says which slots changed
-  meanwhile: that may tell the two bars apart. If the map flashes up
+  them, its bright line whole (0.6.6, above). *Diagnostics → Car signals → Display* right after it says which slots changed
+  meanwhile. If the map flashes up
   before the 8 s are over, choose a shorter *Diagnostics → BMW's car picture stays*; if the car is still there, a longer one.
   Leave the door open for a minute: does BMW's bar stay? If it goes, photograph what is in its place. Open a second
   door: BMW's car again. Close everything: the mode is back in the bottom row.
