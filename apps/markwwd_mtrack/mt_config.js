@@ -202,7 +202,7 @@ const ZOOM = { k: 1.10, centre: [960, 380], side: [720, 620] };
 
 /** The side blocks and the bottom row. */
 const PANELS = {
-    // left: tyre pressures (bar) over temperatures (degC), front over rear
+    // left: tyre pressures over temperatures (in the units of mt_units.js), front over rear
     // limShift: how far each column moves out while BMW's LIM ASSIST shows through between them (CAR.limWindow)
     tyres: { icon: [339, 255, 14], header: { x: 360, bar: 265, deg: 300 }, cols: [331, 437], rows: [337, 369, 421, 453], cap: 23, divider: [312, 456, 381], limShift: 16 },
     // left, instead of the tyres: two readouts
@@ -279,6 +279,7 @@ const TIMING = {
     pollAfterMs: { speed: 100, rpm: 40 },    // ask the car for them when no notification came for this long
     tyrePollMs: 10000,        // and for the tyres this often; without an answer for tyreStaleMs their values are over
     tyreStaleMs: 25000,
+    tyreUnitMs: 2000,         // the driver has set the car to other degrees: its tyres' temperatures count again after this
     goneMs: 3000,             // a signal's provider gone for this long: its last values are dropped
     resubMs: 15000,           // a subscription that failed is tried again after this
     readMs: 2000,             // a read the car never answers is given up after this

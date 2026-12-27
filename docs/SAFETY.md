@@ -122,7 +122,8 @@ therefore released, not frozen on screen.
   last time (the cluster's own --:-- is kept).
 - The tyre pressures and temperatures are BMW's own TPMS values, read (never written) every 10 s, and dashes after 25 s without an answer; BMW's TPMS
   telltale and its tyre page stay the authority. The pressure unit (bar, psi or kPa) is taken from the first value
-  that says it for sure (an inflated tyre) and then holds, so a flat tyre reads as one; only when all tyres say another does it change. M Track only colours a tyre amber when it is 0.3 bar under the
+  that says it for sure (an inflated tyre) and then holds, so a flat tyre reads as one; only when all tyres say another does it change. The temperatures come in the degrees
+  the car is set to: while M Track does not know which those are, and for 2 s after the car has said that it is set to others, it shows dashes. M Track only colours a tyre amber when it is 0.3 bar under the
   car's own target pressure, and shows nothing it does not receive.
 - The speed is the car's `statusCarSpeed2` (the vehicle speed). BMW's speedometer usually reads a little high by
   design. **Speed calibration** (0 to +6 %, default 0) lets the number match BMW's; it never reads below the

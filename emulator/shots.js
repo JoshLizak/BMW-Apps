@@ -34,7 +34,8 @@ const reset = [{ action: 'fault', value: 'stock', on: false }, { action: 'fault'
     { action: 'outside', value: 8 }, app({ do: 'set', key: 'barSec', value: 20 }),
     { action: 'tyreLow', value: false }, app({ do: 'set', key: 'leftBlock', value: 'tyres' }),
     { action: 'noSign', value: false }, { action: 'program', value: '' }, { action: 'lane', value: false }, app({ do: 'set', key: 'modeComfortPlus', value: 'comfort' }), app({ do: 'set', key: 'carLim', value: false }), { action: 'door', value: '' },
-    app({ do: 'set', key: 'doorView', value: 'window' }), { action: 'limit', value: 90 }, { action: 'lim', value: 1 }, { action: 'acc', value: 0 }, { action: 'key', value: false }];
+    app({ do: 'set', key: 'doorView', value: 'window' }), { action: 'limit', value: 90 }, { action: 'lim', value: 1 }, { action: 'acc', value: 0 }, { action: 'key', value: false },
+    { action: 'units' }, app({ do: 'set', key: 'unitPress', value: 'car' }), app({ do: 'set', key: 'unitTemp', value: 'car' }), app({ do: 'set', key: 'unitCons', value: 'car' }), app({ do: 'set', key: 'tankLitres', value: 59 })];
 
 // Return to the drive overview even if the previous scenario advanced the BC page.
 const otherPages = ['trip', 'range', 'dist', 'temps'];
@@ -67,7 +68,12 @@ async function seen(page, app) {
     /** The uniforms of the first layer shown that has all of these ('!name': and not this one). */
     const with_ = function () { const names = [].slice.call(arguments), l = on.filter((x) => names.every((n) => (n[0] === '!' ? !x.uniforms[n.slice(1)] : !!x.uniforms[n])))[0]; return l ? v(l) : null; };
     const texts = on.filter((l) => l.kind === 'text' && l.text && !l.error).map((l) => ({ text: l.text, color: l.color })), centre = with_('u_gearCol'), alive = on.filter((l) => l.links.u_alive)[0];
-    return { app, texts, with: with_, has: (s) => texts.some((x) => x.text === s), bg: with_('u_msg') || { u_msg: [], u_fade: [] }, layers: on.length,
+    const dial = on.filter((l) => l.uniforms.u_value && l.uniforms.u_side && l.uniforms.u_side.v[0] < 0)[0], named = {};
+    // M Track makes its text layers in the view's own order
+    layers.filter((l) => l.kind === 'text').sort((a, b) => a.order - b.order).forEach((l, i) => { if (V.TEXTS[i]) named[V.TEXTS[i].name] = l.visible ? l.text : ''; });
+    return { app, texts, with: with_, has: (s) => texts.some((x) => x.text === s), fuel: dial ? dial.uniforms.u_value.v[0] : null,
+        /** The tyre block: 'psi 36 36 39 39 °C 9 8 8 8' (the front left, front right, rear left, rear right). */
+        tyres: ['tyreBar', 'pFL', 'pFR', 'pRL', 'pRR', 'tyreDeg', 'tFL', 'tFR', 'tRL', 'tRR'].map((n) => named[n]).join(' '), bg: with_('u_msg') || { u_msg: [], u_fade: [] }, layers: on.length,
         gear: centre ? GEARS[JSON.stringify(centre.u_src.slice(0, 12))] || '?' : '', alive: alive ? Number(alive.links.u_alive[0]) : null, refused: layers.filter((l) => l.kind === 'text' && l.error).length,
         /** What a uniform was, one frame after the other, for `ms` after an action. */
         during: (action, ms, name) => page.evaluate((a) => new Promise((done) => {
@@ -102,6 +108,10 @@ const SCENARIOS = [
     ['engine-off', [{ action: 'manual', value: { rpm: 0, speed: 0, gear: 0, stage: 'P', oil: 62, coolant: 60, fuelL: 30, range: 308 } }, { action: 'scenario', value: 'manual' }, { action: 'mode', value: 2 }, wait(2600)], { showing: true, is: (d) => d.gear === 'P' && d.has('OFF') }, '19-engine-off.png', 'Ignition on, engine off, in P (the reference photo\'s state): both pointers at 0, OFF beside the right bracket, speed in km/h'],
     ['d-standstill', [{ action: 'manual', value: { rpm: 780, speed: 0, gear: 0, stage: 'D', oil: 45, coolant: 60, fuelL: 25, range: 348 } }, { action: 'scenario', value: 'manual' }, { action: 'mode', value: 2 }, wait(2400)], { showing: true, is: (d) => d.gear === 'D' && !d.has('OFF') }, '22-d-standstill.png', 'In D at a standstill (Auto Hold): D, though the engaged gear (DataPowerTrain2) reads N'],
     ['tyre-low', [{ action: 'tyreLow', value: true }, { action: 'at', value: 26.3 }, wait(11000)], { showing: true, is: (d) => d.texts.filter((x) => amber(x.color)).map((x) => x.text).join() === '1.9' }, '20-tyre-low.png', 'Front right tyre 0.6 bar under the car\'s own target pressure: amber within the 10 s tyre read (BMW\'s TPMS telltale stays the authority)'],
+    ['units-psi', [{ action: 'units', value: { press: 'psi', temp: 'c', cons: 'kml' } }, { action: 'at', value: 26.3 }, { action: 'bc' }, wait(11000)], { showing: true, is: (d) => d.tyres === 'psi 36 36 39 39 °C 9 8 8 8' && d.has('km/l') && !d.has('bar') && !d.has('l/100 km') }, '43-units-psi.png', 'A car set to psi, °C and km/l: M Track writes them as the car does, and reads its tyres\' temperatures in °C'],
+    ['units-us', [{ action: 'units', value: { press: 'psi', temp: 'f', cons: 'mpgus' } }, { action: 'at', value: 26.3 }, { action: 'bc' }, wait(11000)], { showing: true, is: (d) => d.tyres === 'psi 36 36 39 39 °F 48 46 46 46' && d.has('mpg') && d.has('+40') && !d.has('°C') }, '44-units-us.png', 'A car set to psi, °F and mpg'],
+    ['units-chosen', [{ action: 'units', value: { press: 'psi', temp: 'f', cons: 'mpgus' } }, app({ do: 'set', key: 'unitPress', value: 'bar' }), app({ do: 'set', key: 'unitTemp', value: 'c' }), app({ do: 'set', key: 'unitCons', value: 'l100' }), { action: 'at', value: 26.3 }, { action: 'bc' }, wait(11000)], { showing: true, is: (d) => d.tyres === 'bar 2.5 2.5 2.7 2.7 °C 9 8 8 8' && d.has('l/100 km') && d.has('+4.5') }, null, 'The same car with bar, °C and l/100 km chosen in M Track'],
+    ['tank-52', [app({ do: 'set', key: 'tankLitres', value: 52 }), { action: 'manual', value: { rpm: 800, speed: 0, gear: 0, stage: 'P', oil: 90, coolant: 90, fuelL: 26, range: 400 } }, { action: 'scenario', value: 'manual' }, wait(2200)], { showing: true, is: (d) => d.fuel === 0.5 }, null, 'A 52 litre tank with 26 litres in it: the fuel dial at the half'],
     ['left-engine-block', [app({ do: 'set', key: 'leftBlock', value: 'engine' }), { action: 'at', value: 26.3 }, wait(2200)], { showing: true, is: (d) => d.has('OIL') && d.has('COOLANT') && !d.has('bar') }, '21-left-engine-block.png', 'Left block set to two readouts (oil and coolant temperature) instead of the tyres'],
     ['sport-individual', [{ action: 'mode', value: 3 }, { action: 'at', value: 26.3 }, wait(2400)], { showing: true, is: (d) => d.has('SPORT INDIVIDUAL') }, '23-sport-individual.png', 'SPORT INDIVIDUAL: the overview\'s long first line drawn smaller, inside the wing'],
     ['speed-limit', [{ action: 'limit', value: 40 }, { action: 'at', value: 26.3 }, wait(2200)], { showing: true, limit: 40, is: (d) => d.has('40') && !(d.bg.u_fade[0] & 1) }, '30-speed-limit.png', 'The car sends its recognized limit (the G21\'s displaySpeedLimitAndNoPassingRestriction): M Track\'s own sign on the left wing\'s bottom edge, BMW\'s window closed'],
@@ -173,6 +183,7 @@ const SCENARIOS = [
     ['short-standstill', [{ action: 'at', value: 26.3 }, wait(1200), app({ do: 'stall', ms: 900 }), wait(1800)], { showing: true, aliveLow: 1 }, null, 'The head unit busy, the app 0.9 s late with its next frame: the theme stays as it is, no flicker'],
     ['watchdog-fade', [{ action: 'scenario', value: 'parked' }, wait(2500), app({ do: 'watchdog' }), wait(3300)], { showing: true, is: (d) => d.alive < 0.05 }, '18-watchdog-fade.png', 'Diagnostics > Watchdog test, parked: re-arming paused, so a KOMBI that plays renderer animations fades the theme out (the app still decides to show)'],
     ['check-control', [{ action: 'cc' }, wait(1200)], { showing: false, reason: 'cc' }, '11-check-control.png', 'A new Check Control message: M Track hides at once, the KOMBI\'s pop-up (drawn under the panel) shows'],
+    ['check-control-letters', [{ action: 'cc', name: '\ud0c0\uc774\uc5b4 \uacf5\uae30\uc555\uc744 \ud655\uc778\ud558\uc138\uc694' }, wait(17800)], { showing: true, is: (d) => d.bg.u_msg[0] === 1 && d.has('Check Control message') }, null, 'A car in Korean, back after a message whose name M Track has no letters for: the line says "Check Control message"'],
     ['check-control-after', [{ action: 'cc' }, wait(17800)], { showing: true, is: (d) => d.bg.u_msg[0] === 1 && d.bg.u_msg[2] > 0 && /^D[3-8]$/.test(d.gear) }, '27-check-control-after.png', 'After giving way for 15 s: M Track is back with the message\'s own name under the line and the amber triangle (the triangle stays while the message is active)'],
 ];
 

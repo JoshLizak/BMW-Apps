@@ -166,6 +166,70 @@ const tests = {
         assert.ok(!S.d.sheet && S.ui.closed === 0);
         S.stop();
     },
+    async 'the tank by the litre: every size in one list, along the lines, the controller on the one that is set (issue 4)'() {
+        for (const extra of [0, 49]) {
+            const S = screen({ extra }), eng = engine(S.s), bottom = 512 + extra;
+            S.page.attach(eng);
+            S.page.goTab('look');
+            S.draw();
+            go(S, 'set:tankLitres');
+            await S.press();
+            const all = texts(S, () => { S.page.box.draw(new Recorder(1600, 520, {})); }), title = all.map((t) => t.s + ' ' + t.size).indexOf('Fuel tank size 19');
+            assert.ok(title > 0, 'the list over the page');
+            const sizes = all.slice(title).filter((t) => /^\d+ L$/.test(t.s));
+            assert.deepStrictEqual(sizes.map((t) => t.s), spec.settings.filter((s) => s.key === 'tankLitres')[0].steps.map((l) => l + ' L'));
+            const box = S.d.sheetTargets[S.d.sheetTargets.length - 2], places = S.d.sheetTargets.slice(0, sizes.length);
+            assert.ok(box.x >= 0 && box.x + box.w <= 1600 && box.y >= 38 && box.y + box.h <= bottom, JSON.stringify(box));
+            places.forEach((q, i) => {
+                const t = sizes[i];
+                assert.ok(q.x >= box.x && q.x + q.w <= box.x + box.w && q.y >= box.y && q.y + q.h <= box.y + box.h, t.s + ' in the list');
+                assert.ok(t.x >= q.x + 8 && t.x + t.w <= q.x + q.w - 24 && t.y > q.y && t.y < q.y + q.h, t.s + ' in its place, clear of the dot');
+                places.slice(i + 1).forEach((r) => assert.ok(q.x + q.w <= r.x || r.x + r.w <= q.x || q.y + q.h <= r.y || r.y + r.h <= q.y));
+                if (i && i % 10) assert.ok(q.y === places[i - 1].y && q.x > places[i - 1].x, 'along the line: ' + t.s);
+            });
+            // 59 L is set: seven to the left is a Z4's 52
+            assert.strictEqual(sizes[S.d.sheet.at].s, '59 L');
+            S.turn(-7);
+            await S.press();
+            assert.deepStrictEqual([S.s.get('tankLitres'), !!S.d.sheet, on(S, 'set:tankLitres')], [52, false, true]);
+            assert.ok(texts(S, () => S.draw()).some((t) => t.s === '52 L'), 'the row says so');
+            // and with a finger, any other
+            S.page.closedAt = -1e9;
+            S.tapOn('set:tankLitres');
+            const q = S.d.sheetTargets[sizes.map((t) => t.s).indexOf('46 L')];
+            S.tap(q.x + 20, q.y + 14);
+            await sleep(1);
+            assert.strictEqual(S.s.get('tankLitres'), 46);
+            assert.deepStrictEqual(S.logs, []);
+            S.stop();
+        }
+    },
+    async 'BC and units: what the car is set to stands beside the choice of units, clear of everything'() {
+        for (const extra of [0, 49]) {
+            const S = screen({ extra }), eng = engine(S.s), says = (re) => texts(S, () => S.draw()).filter((t) => re.test(t.s));
+            S.page.attach(eng);
+            S.page.goTab('bc');
+            assert.strictEqual(says(/^The car has not said its units yet: bar, \u00b0C, l\/100 km$/).length, 1);
+            assert.strictEqual(says(/^The car's unit$/).length, 3);
+            // only what is known: by the car's own word, or by what its tyres come in
+            eng._units({ cons: 'l100' }, 900);
+            assert.strictEqual(says(/^The car is set to l\/100 km$/).length, 1);
+            eng._signal('de.bmw.infotainment.vehicle.TPMS', 'statusTyrePressure', { actualValuePressureTyreFLH: 25, actualValuePressureTyreFRH: 25, actualValuePressureTyreRLH: 27, actualValuePressureTyreRRH: 27 });
+            assert.strictEqual(says(/^The car is set to bar, \u00b0C, l\/100 km$/).length, 1);
+            eng._units({ press: 'psi', temp: 'f', cons: 'mpgus' }, 1000);
+            const line = says(/^The car is set to psi, \u00b0F, mpg US$/)[0];
+            assert.ok(line, 'the longest there is');
+            S.d.pageTargets.forEach((q) => assert.ok(line.x + line.w <= q.x || q.x + q.w <= line.x || line.y <= q.y || line.y - 16 >= q.y + q.h, 'clear of ' + q.key));
+            assert.ok(line.x + line.w <= 1584);
+            go(S, 'set:unitPress');
+            await S.press();
+            S.turn(1);
+            await S.press();
+            assert.deepStrictEqual([S.s.get('unitPress'), says(/^bar$/).length, on(S, 'set:unitPress')], ['bar', 1, true]);
+            assert.deepStrictEqual(S.logs, []);
+            S.stop();
+        }
+    },
     async 'a double tap on a value chooses it, once, and presses nothing under it; a tap beside the list closes it, one on its edge does nothing'() {
         const S = screen(), sets = [];
         S.s.onChange((k, v) => sets.push([k, v]));

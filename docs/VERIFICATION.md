@@ -11,7 +11,7 @@ the parked test below.
 | Area | Emulator / tests | Needs the car |
 |---|---|---|
 | Package build (kit `build.py`, RHMI screens, manifest, signals) | built and parsed; flags match those other installed apps use | the Store's build on the head unit with its own oap-sdk; installation; the tile |
-| Node 8 compatibility | every app file compiled and the whole app run on Node 8.16.2; 220 automated tests on 8.16.2 and 22 | — |
+| Node 8 compatibility | every app file compiled and the whole app run on Node 8.16.2; 230 automated tests on 8.16.2 and 22 | — |
 | cluster-render messages (assets, fonts, effect and text layers, uniforms, values, links, animations) | exact message stream checked against the protocol, layer and asset limits, field ranges, refs and frames as the real service checks them, pixel memory (about 1.4 MB of assets of 16 MB; 60 layers of 64, 61 with the test pattern) | the real service accepting every message (0.9.0+) |
 | Shaders (GLSL ES 1.00) | compiled and drawn in WebGL 1; budgets inside the KOMBI marks (≤ 2 texture reads, ≤ 22 uniform vectors, small fixed loops, under 4,000 tokens) | the KOMBI's GPU compiling them, frame rate, no restarts (cluster-render's loss guard would quarantine) |
 | Text layers (distance-field fonts) | laid out as the service does, drawn in WebGL | the service's own SDF text shader on the KOMBI |
@@ -28,7 +28,8 @@ the parked test below.
 | BC peek | releases, comes back after its time | the delay until BMW's BC card shows (about 3 s expected) |
 | M Track BC panel values | from KombiIF BC fields, dashes when missing | the values against BMW's own BC |
 | Odometer (`statusRangeTankStatus.mileageKilometre`) | decoded, dashes when invalid | the value against BMW's odometer |
-| Tyre pressures and temperatures (TPMS, read every 10 s) | decoded (the unit from an inflated tyre, then held; + 40 °C), amber 0.3 bar under the car's target, dashes when missing or not answered for 25 s; the emulator answers only the getters | that a G21 answers the getters; the values against BMW's tyre page; how fresh they are while driving |
+| Tyre pressures and temperatures (TPMS, read every 10 s) | decoded (the pressures' unit from an inflated tyre, then held; the temperatures in the degrees the car is set to), amber 0.3 bar under the car's target, dashes when missing or not answered for 25 s; the emulator answers only the getters | that a G21 answers the getters; the values against BMW's tyre page; how fresh they are while driving |
+| The car's units | bar, psi and kPa, °C and °F, l/100 km, km/l and mpg: told by the car or by its values, changed on the way, or chosen; every combination drawn inside its room | that the car says them (the line under the units on *BC and units*), and the figures against BMW's own |
 | The M layout (brackets, dials, blocks) | traced from photos of BMW's cluster and overlaid on them ([DESIGN.md](DESIGN.md)) | how it looks on the G21's glass next to BMW's telltales; adjust nothing on the car, report photos |
 | Renderer restart, quarantine, kill file, switch-off | all release / recover as designed | — |
 | Watchdog (hang fade) | value animation sent; the emulator can play it or not; the app held up for 0.9 s does not make the theme fade | whether the G21's KOMBI plays renderer animations |
@@ -61,7 +62,7 @@ the cluster with a phone. Write down what Diagnostics says at each step.
 6. **Warnings.** With M Track showing, open the driver's door: BMW's door warning must show (the KOMBI locks the
    panel). Unbuckle the seat belt: the belt telltale must show over M Track.
 7. **BC button.** Press the BC button on the stalk: the right panel pages (TRIP AVERAGE → RANGE → …).
-   BC widgets shows the presses and the source. Set BC button → *Show BMW's BC (peek)*, press: BMW's cluster
+   BC and units shows the presses and the source. Set BC button → *Show BMW's BC (peek)*, press: BMW's cluster
    with its BC card for 10 s, then M Track.
 8. **Restore.** Home → *BMW display now*: BMW's cluster at once. *Resume*: M Track.
 9. **Demo.** Home → Play demo: the simulated drive with DEMO on the cluster. Releasing the parking brake is
@@ -75,8 +76,12 @@ the cluster with a phone. Write down what Diagnostics says at each step.
 Only after all of this works parked, try a short drive in SPORT on an empty road, with a passenger watching
 the cluster. Never change settings while driving.
 
-## After installing 0.6.4
+## After installing 0.6.5
 
+- **The units (0.6.5):** the line under the units on *BC and units* says what the car is set to: "bar, °C, l/100 km" on the G21. Compare the tyre pressures and temperatures with BMW's own tyre page
+  and the average consumption with BMW's trip data. Then change a unit in the car's settings (parked): M Track should follow within about 2 s, the tyres' temperatures with dashes in between.
+  If the line says "The car has not said its units yet", or a value differs from BMW's, photograph *Diagnostics* with its *Signals* list.
+- **Another tank (0.6.5):** *Appearance → Fuel tank size* takes 30 to 99 L; the needle should stand like BMW's own.
 - **The 4 (0.6.3):** in the gear, the speed and on the rev scale: its middle line ends with the slanted stroke on the left and only just passes the stem on the right.
 - **BMW's warning bar (0.6.4):** with the warning at 3 °C or colder, or with "Vehicle key missing": is the bar whole, its bright line too? Once it has gone, BMW's bottom row shows in its place until 20 s are over
   (*Diagnostics → BMW's warning bar stays*), with nothing of its map. If the bar's line is cut, photograph it.

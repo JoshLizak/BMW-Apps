@@ -5,6 +5,7 @@ const D = require(A + 'mt_decode');
 const R = require(A + 'mt_rpm');
 const M = require(A + 'mt_modes');
 const F = require(A + 'mt_format');
+const Un = require(A + 'mt_units');
 const { Glide, GLIDE, FEEL, Lead, SignPop, POP } = require(A + 'mt_smooth');
 const { Frost, FROST } = require(A + 'mt_frost');
 const { DieselSim } = require(A + 'mt_sim');
@@ -734,6 +735,54 @@ module.exports = {
             ['factory', 'mtrack', 'mtrack', 'mtrack', 'factory']);
         assert.strictEqual(M.LABEL.comfortplus, 'COMFORT+');
         M.SLOTS.forEach((s) => assert.ok(M.KEY[s] && M.LABEL[s] && M.DEFAULT[s], s));
+    },
+    'units: what the car is set to, by number or name; nothing invented where it does not say'() {
+        const u = (p, t) => D.carUnits({ unitOfMeasurementAirPressure: p, unitOfMeasurementTemperature: t });
+        assert.deepStrictEqual([u(1, 1), u(2, 1), u(3, 2)], [{ press: 'bar', temp: 'c' }, { press: 'kpa', temp: 'c' }, { press: 'psi', temp: 'f' }]);
+        assert.deepStrictEqual([u('PSI', 'C'), u('KPA', 'CELSIUS'), u('BAR', 'GRAD_CELSIUS'), u('psi', 'DEG_F'), u('3', 'FAHRENHEIT'), u('DRUCK_IN_BAR', 'TEMPERATUR_IN_C'), u('DRUCK_IN_KPA', 'TEMPERATUR_IN_F'), u('DRUCK_IN_PSI', 'GRAD_F')].map((x) => x.press + ' ' + x.temp),
+            ['psi c', 'kpa c', 'bar c', 'psi f', 'psi f', 'bar c', 'kpa f', 'psi f']);
+        [[0, 0], [15, 15], [7, 3], ['SIGNAL_UNGUELTIG', 'SIGNAL_UNGUELTIG'], ['UNGUELTIG', 'KEINE_INFORMATION'], ['SIGNAL_UNBEFUELLT', 'SIGNAL_UNBEFUELLT'], [null, undefined], [{}, []]].forEach((x) => assert.deepStrictEqual(u(x[0], x[1]), { press: null, temp: null }, JSON.stringify(x)));
+        [null, undefined, 3, 'x', []].forEach((v) => assert.deepStrictEqual(D.carUnits(v), { press: null, temp: null }));
+        // the consumption's, as the cars name them
+        assert.deepStrictEqual([1, 2, 3, 4, 'VERBRAUCH_IN_L_S_100KM', 'VERBRAUCH_IN_MPG_UK', 'VERBRAUCH_IN_MPG_US', 'VERBRAUCH_IN_KM_S_L', 'L_100KM'].map(D.consUnit), ['l100', 'mpguk', 'mpgus', 'kml', 'l100', 'mpguk', 'mpgus', 'kml', 'l100']);
+        [0, 7, 15, 'SIGNAL_UNGUELTIG', 'SIGNAL_UNBEFUELLT', null, undefined, {}].forEach((x) => assert.strictEqual(D.consUnit(x), null, String(x)));
+        assert.deepStrictEqual([D.toL100(5.9, 1), D.toL100(5.9, undefined), D.toL100(5.9, 7), D.toL100(5.9, 'SIGNAL_UNGUELTIG')], [5.9, 5.9, null, null]);
+        assert.ok(Math.abs(D.toL100(3.1, 4) - 32.258) < 0.001 && Math.abs(D.toL100(40, 'VERBRAUCH_IN_MPG_US') - 5.88) < 0.001 && Math.abs(D.toL100(40, 2) - 7.062) < 0.001);
+    },
+    'units: the degrees of the tyres: the car\'s own; psi alone does not mean degF (issue 3)'() {
+        const deg = (press, temp, cons, tyres) => D.tyreDegrees({ press, temp, cons }, tyres);
+        // the car says it: whatever the rest is
+        ['bar', 'kpa', 'psi', null].forEach((p) => ['l100', 'kml', 'mpguk', 'mpgus', null].forEach((c) => {
+            assert.deepStrictEqual([deg(p, 'c', c, p), deg(p, 'f', c, p)], ['c', 'f'], p + ' ' + c);
+        }));
+        // it does not: bar and kPa go with degC; psi goes with either, told by the consumption, else not known
+        assert.deepStrictEqual([deg(null, null, null, 'bar'), deg(null, null, 'mpgus', 'kpa'), deg('bar', null, null, null)], ['c', 'c', 'c']);
+        assert.deepStrictEqual(['l100', 'kml', 'mpguk', 'mpgus', null].map((c) => deg(null, null, c, 'psi')), ['c', 'c', 'c', 'f', null]);
+        assert.deepStrictEqual([deg(null, null, null, null), D.tyreDegrees(null, null), D.tyreDegrees(null, 'psi')], [null, null, null]);
+    },
+    'units: a value is written in the car\'s unit or the chosen one, and comes back as the car sent it'() {
+        const at = (o, car) => Un.resolve(settings(o || {}), car);
+        const pick = (u) => [u.press, u.temp, u.cons];
+        assert.deepStrictEqual(pick(at()), ['bar', 'c', 'l100'], 'a car that says nothing');
+        assert.deepStrictEqual(at().names, { press: 'bar', temp: '\u00b0C', cons: 'l/100 km' });
+        const kr = { press: 'psi', temp: 'c', cons: 'kml' }, us = { press: 'psi', temp: 'f', cons: 'mpgus' };
+        assert.deepStrictEqual([pick(at({ unitPress: 'car', unitTemp: 'car', unitCons: 'car' }, kr)), pick(at({}, us)), pick(at({}, { press: null, temp: 'f', cons: null }))], [['psi', 'c', 'kml'], ['psi', 'f', 'mpgus'], ['bar', 'f', 'l100']]);
+        assert.deepStrictEqual(pick(at({ unitPress: 'bar', unitTemp: 'f', unitCons: 'mpguk' }, kr)), ['bar', 'f', 'mpguk'], 'chosen');
+        assert.deepStrictEqual(pick(at({ unitPress: 'x', unitTemp: 5, unitCons: 'toString' }, { press: 'constructor', temp: 'k', cons: 1 })), ['bar', 'c', 'l100'], 'nothing M Track does not know');
+        // there and back: the figures BMW's own page has (32 31 33 32 psi, 9 degC, 3.1 km/l on that Z4)
+        const k = at({}, kr), a = at({}, us), e = at(), kpa = at({ unitPress: 'kpa' });
+        const psi = D.tyrePressures({ xFLH: 320, xFRH: 310, xRLH: 330, xRRH: 320 }, 'x');
+        assert.deepStrictEqual(['FL', 'FR', 'RL', 'RR'].map((c) => Un.press(psi[c], k)), ['32', '31', '33', '32']);
+        for (let r = 140; r <= 650; r += 10) assert.strictEqual(Un.press(D.tyreBar(r, 'psi').bar, k), String(r / 10), r / 10 + ' psi');
+        for (let r = 1000; r <= 6000; r += 10) assert.strictEqual(Un.press(D.tyreBar(r, 'kpa').bar, kpa), String(r / 10), r / 10 + ' kPa');
+        for (let r = 10; r <= 65; r++) assert.strictEqual(Un.press(D.tyreBar(r, 'bar').bar, e), (r / 10).toFixed(1));
+        for (let r = 0; r <= 350; r++) { const c = D.tyreTemps({ actualValueTemperatureTyreFLH: r }, true).FL; if (c !== null) assert.strictEqual(Un.temp(c, a), String(r - 40), (r - 40) + ' degF'); }
+        for (let r = 1; r < 4095; r++) [[4, k], [3, a], [2, at({ unitCons: 'mpguk' })], [1, e]].forEach((x) => assert.strictEqual(Un.cons(D.toL100(r * 0.1, x[0]), x[1]), (r / 10).toFixed(1)));
+        assert.deepStrictEqual([Un.temp(104, a), Un.temp(-40, a), Un.temp(0, a), Un.temp(104, e)], ['219', '-40', '32', '104']);
+        assert.deepStrictEqual([5.5, 0, -17.5, -20, 4.5].map((c) => Un.outside(c, a)), ['+42', '+32', '+1', '-4', '+40']);
+        assert.deepStrictEqual([5.5, 0, -17.5, 4].map((c) => Un.outside(c, e)), ['+5.5', '0', '-17.5', '+4']);
+        [k, a, e, kpa].forEach((u) => assert.deepStrictEqual([null, undefined, NaN].map((v) => [Un.press(v, u), Un.temp(v, u), Un.outside(v, u), Un.cons(v, u)].join(' ')), ['-- -- -- --', '-- -- -- --', '-- -- -- --']));
+        assert.deepStrictEqual([Un.say(kr), Un.say(us), Un.say({ press: 'kpa', temp: null, cons: 'mpguk' }), Un.say(null)], ['psi, \u00b0C, km/l', 'psi, \u00b0F, mpg US', 'kPa, -, mpg UK', '-, -, -']);
     },
     'format: dashes for missing values'() {
         assert.strictEqual(F.speed(null), '--');

@@ -43,7 +43,7 @@
 | `mt_page.js`, `mt_preview.js` | the centre-screen app and its live miniature; what opens over a page is a sheet of the kit (`ctx.sheet`), which has the knob while it is open |
 | `mt_frost.js` | when BMW's display warns of 3 °C or colder, so that its bar is seen through M Track |
 | `mt_smooth.js` | the rev pointers' glide between the car's rpm messages, the speed-limit sign and the cruise control's picture in motion, and the shift lights' optional look-ahead |
-| `mt_format.js`, `mt_readouts.js` | how each readout is written (speed, clock, units) and the BC / side-block readouts |
+| `mt_format.js`, `mt_units.js`, `mt_readouts.js` | how each readout is written (speed, clock), in which units (the car's, or the chosen ones; inside M Track all is bar, °C and l/100 km), and the BC / side-block readouts |
 | `mt_sim.js` | the deterministic diesel model (demo and emulator) |
 | `mt_sign.js` | M Track's own speed-limit sign and LIM ASSIST: which of the car's limits may be drawn, how its figure counts, and the limiter's state, from the display data (G21) or its own signal; the active cruise control's state from the display data |
 | `mt_members.js` | looks into the car's big signals member by member: names about the limiter or the cruise control, and the members that change seldom, with the time of each change |

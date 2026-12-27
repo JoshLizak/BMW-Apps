@@ -83,6 +83,7 @@ const Car = {
     accCar: true, accBars: 1, accSet: 90,    // a car ahead of it, the distance set (1 to 4), the set speed
     program: '',             // the gearbox programme, by the lever: '' D, 'S' or 'M'
     lane: false,             // BMW's lane symbol on its display (under M Track)
+    units: { press: 'bar', temp: 'c', cons: 'l100' },        // what the car is set to: bar | kpa | psi, c | f, l100 | mpguk | mpgus | kml
 };
 function simNow() { return Car.at !== null ? Car.at : (Date.now() - Car.t0) / 1000; }
 
@@ -173,7 +174,8 @@ function sendSlow() {
     feed(IF.V2, 'statusVehiclePartType', { typeEngine: Car.engineType });
     if (!Car.lost.kombi) {
         feed(IF.KIF, 'statusRangeTankStatus', { fluidLevelFuelTank: Math.round(d.fuelL), range: Math.round(d.rangeKm), mileageKilometre: 23810 });
-        feed(IF.KIF, 'statusBordcomputerAverage', { consumptionAverage1BC1: Math.round(t.consumption * 10), statusUnitOfMeasurementConsumptionBC: 1, speedAverage1BC1: Math.round(t.avgSpeed * 10), statusUnitOfMeasurementSpeedBC: 'KMH' });
+        const l = t.consumption, BC = { l100: [1, l], mpguk: [2, 282.481 / l], mpgus: [3, 235.2146 / l], kml: [4, 100 / l] }[Car.units.cons];
+        feed(IF.KIF, 'statusBordcomputerAverage', { consumptionAverage1BC1: Math.round(BC[1] * 10), statusUnitOfMeasurementConsumptionBC: BC[0], speedAverage1BC1: Math.round(t.avgSpeed * 10), statusUnitOfMeasurementSpeedBC: 'KMH' });
         feed(IF.KIF, 'statusBordcomputerTravelData', { wayPassed: t.tripKm, rideDurationHours: Math.floor(t.tripMin / 60), rideDurationMinutes: t.tripMin % 60 });
         const now = new Date();
         // statusDisplayClockTimeDate odd: the cluster shows the time
@@ -182,15 +184,18 @@ function sendSlow() {
     }
     if (!Car.lost.outside) feed(IF.ENV, 'ExteriorTemperature', { temperatureExterior: Math.round((Car.outside + 40) / 0.5) });
     if (!Car.lost.tyres) {
-        // TPMS (x0.1 bar, temperature + 40): the tyres warm from the 4.5 degC morning over the first minutes of the drive
+        // TPMS (x0.1 bar, or whole psi or kPa x10; temperature + 40, all in the units the car is set to): the tyres warm from the
+        // 4.5 degC morning over the first minutes of the drive
         const warm = Math.min(1, (Car.at !== null ? Car.at : (Date.now() - Car.t0) / 1000) / 120);
-        const T = (base) => Math.round(base + 40 + warm * 14);
+        const P = (b) => (Car.units.press === 'psi' ? Math.round(b * 1.45038) * 10 : Car.units.press === 'kpa' ? b * 100 : b);
+        const T = (base) => { const c = Math.round(base + warm * 14); return 40 + (Car.units.temp === 'f' ? Math.round(c * 1.8 + 32) : c); };
         // read by the app's getter every 10 s, never notified
-        setOnly(IF.TPMS, 'statusTyrePressure', { actualValuePressureTyreFLH: 25 + Math.round(warm), actualValuePressureTyreFRH: Car.tyreLow ? 19 : 25 + Math.round(warm),
-            actualValuePressureTyreRLH: 27 + Math.round(warm), actualValuePressureTyreRRH: 27 + Math.round(warm) });
+        setOnly(IF.TPMS, 'statusTyrePressure', { actualValuePressureTyreFLH: P(25 + Math.round(warm)), actualValuePressureTyreFRH: P(Car.tyreLow ? 19 : 25 + Math.round(warm)),
+            actualValuePressureTyreRLH: P(27 + Math.round(warm)), actualValuePressureTyreRRH: P(27 + Math.round(warm)) });
         setOnly(IF.TPMS, 'statusTyreTemperature', { actualValueTemperatureTyreFLH: T(6), actualValueTemperatureTyreFRH: T(5), actualValueTemperatureTyreRLH: T(5), actualValueTemperatureTyreRRH: T(5) });
-        setOnly(IF.TPMS, 'statusTargetTyrePressure', { targetPressureTyreFLH: 25, targetPressureTyreFRH: 25, targetPressureTyreRLH: 27, targetPressureTyreRRH: 27 });
+        setOnly(IF.TPMS, 'statusTargetTyrePressure', { targetPressureTyreFLH: P(25), targetPressureTyreFRH: P(25), targetPressureTyreRLH: P(27), targetPressureTyreRRH: P(27) });
     }
+    feed(IF.VEH, 'statusNewCurrentUnitsStatusExt', { unitOfMeasurementAirPressure: { bar: 1, kpa: 2, psi: 3 }[Car.units.press], unitOfMeasurementTemperature: Car.units.temp === 'f' ? 2 : 1 });
     feed(IF.VEH, 'statusDayNightChangeOver', { dayNightChangeOver: Car.dayNight });
     feed(IF.CCM, 'basicList', Car.ccList);
     feed(IF.LIGHT, 'IndicatorSteeringColumn', { operationColumnStalks: 0 });
@@ -234,13 +239,13 @@ function bcPress() {
     }, 220);
 }
 let ccNext = 100;
-function ccMessage() {
+function ccMessage(name) {
     Car.ccPopupUntil = Date.now() + 10000;     // the KOMBI shows its pop-up for a while (under the panel)
     // basicList's entries as the car sends them: { ccmId, activeState }, AKTIV until INAKTIV
     const id = ccNext++;
     Car.ccList = Car.ccList.concat([{ ccmId: id, activeState: 'AKTIV' }]);
     // the cluster's own name of the message (KombiInterface_2), as the car sends it
-    const named = { cCIdentifer: id, cCShortName: 'Tyre pressure: check', cCColor: 'YELLOW' };
+    const named = { cCIdentifer: id, cCShortName: name || 'Tyre pressure: check', cCColor: 'YELLOW' };
     feed(IF.KI2, 'ccList', { list: [named] });
     feed(IF.KI2, 'newCCMessage', named);
     feed(IF.CCM, 'basicList', Car.ccList);
@@ -336,7 +341,8 @@ function control(m) {
     else if (a === 'mode') Car.mode = Number(m.value);
     else if (a === 'manual') Object.assign(Car.manual, m.value || {});
     else if (a === 'bc') bcPress();
-    else if (a === 'cc') ccMessage();
+    else if (a === 'cc') ccMessage(m.name);
+    else if (a === 'units') Car.units = Object.assign({ press: 'bar', temp: 'c', cons: 'l100' }, m.value);
     else if (a === 'key') keyMissing(!!m.value);
     else if (a === 'night') Car.dayNight = m.value ? 'NACHT' : 'TAG';
     else if (a === 'cold') Car.cold = !!m.value;

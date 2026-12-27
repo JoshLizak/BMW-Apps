@@ -8,6 +8,7 @@ const S = require(A + 'mt_sheets');
 const SH = require(A + 'mt_shaders');
 const Geo = require(A + 'mt_geom');
 const F = require(A + 'mt_fonts');
+const D = require(A + 'mt_decode');
 const BG = ['left', 'centre', 'right'].map(SH.background).join('\n');
 
 const get = (o) => (k) => (o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
@@ -212,12 +213,19 @@ module.exports = {
         // the triangle alone (a message still active, its name no longer shown): no line, the mode stays
         const tri = build(T0, {}, { message: { text: '', doors: 0, triangle: 3 } });
         assert.deepStrictEqual([tri.uniforms.bg.u_msg, tri.texts.mode.text], [[0, 0, 3, 0], 'SPORT']);
-        // the car's own words: accents dropped, unknown letters as spaces, a long name smaller so it ends inside the frame
+        // the car's own words: accents dropped, a dash as a plain one, unknown letters as spaces, a long name smaller so it ends inside the frame
         const long = build(T0, {}, { message: { text: 'Reifendruck pr\u00fcfen: \u00d6lstand \u2013 Stra\u00dfe \u4e2d gesperrt!', doors: 0, triangle: 1 } });
-        assert.strictEqual(long.texts.msg.text, 'Reifendruck prufen: Olstand Strasse...', 'too long: its first words, and dots');
+        assert.strictEqual(long.texts.msg.text, 'Reifendruck prufen: Olstand - Strasse...', 'too long: its first words, and dots');
         assert.ok(F.covers(F.lbl, long.texts.msg.text) && F.covers(F.lbl, 'Door open') && F.covers(F.lbl, 'Check Control message'));
         assert.ok(long.texts.msg.scale < 1 && long.texts.msg.scale >= 0.6);
         assert.ok(F.width(F.lbl, long.texts.msg.text, P.cap, 0.4) * long.texts.msg.scale <= P.room + 0.5, 'inside its room');
+        // letters that are no accented ones, as the languages on the cars have them; a name in another script leaves nothing to read
+        const says = (text) => build(T0, {}, { message: { text, doors: 0, triangle: 2 } }).texts.msg.text;
+        [['Ci\u015bnienie w kole za ma\u0142e', 'Cisnienie w kole za male'], ['Klju\u010d vozila \u0111\u0110', 'Kljuc vozila dD'], ['D\u00f8r \u00e5ben \u00c6\u00d8', 'Dor aben AEO'], ['L\u2019huile \u201cmoteur\u201d\u2026', 'L\'huile "moteur"...'], ['Lasti\u011fi kontrol \u0131', 'Lastigi kontrol i'],
+            ['e\u0301te\u0301', 'ete'], ['DSC \uc624\ub958', 'DSC'], ['DSC ??', 'DSC'], ['Door open?', 'Door open?'], ['Vehicle key missing', 'Vehicle key missing']].forEach((c) => assert.strictEqual(says(c[0]), c[1]));
+        ['\ucc28\ub7c9 \ud0a4\uac00 \uc5c6\uc2b5\ub2c8\ub2e4', '\u8f66\u8f86\u94a5\u5319\u4e22\u5931 1', '\u041a\u043b\u044e\u0447 \u0430\u0432\u0442\u043e\u043c\u043e\u0431\u0438\u043b\u044f', '???\ud0a4', '???? ??? ?????', '\ud83d\ude97'].forEach((x) => assert.strictEqual(says(x), 'Check Control message', x));
+        assert.deepStrictEqual([says(''), says('  \n')], ['', '']);
+        ['\u00df\u00c6\u00e6\u0152\u0153\u00d8\u00f8\u0110\u0111\u00d0\u00f0\u0141\u0142\u0131\u00de\u00fe\u2018\u2019\u201a\u201c\u201d\u201e\u2013\u2014\u2026'].forEach((x) => Array.from(x).forEach((ch) => assert.ok(F.covers(F.lbl, says('a' + ch)) && says('a' + ch).length > 1, ch)));
         // whole where it fits, never cut within a word but where one alone is too long, never wider than the bar
         [['Tyre pressure too low, stop carefully', null], ['i'.repeat(40), null], ['Engine oil level below minimum: top up now', 'Engine oil level below minimum: top...'],
             ['Reifendruck zu niedrig. Vorsichtig anhalten', 'Reifendruck zu niedrig. Vorsichtig...'], ['Donaudampfschifffahrtsgesellschaftskapitaenspatent', /^Donaudampfschiff[a-z]{12,}\.\.\.$/], ['W'.repeat(80), /^W{20,}\.\.\.$/]].forEach((c) => {
@@ -970,11 +978,56 @@ module.exports = {
         }
         assert.ok(ink > 700, 'LIM ASSIST drawn (' + ink + ')');
     },
+    'units: every value on the cluster in the car\'s unit or the chosen one, each combination in its room'() {
+        const all = [];
+        const T1 = Object.assign({}, T0, { outside: -17.5, oil: 104, coolant: 90, consumption: 5.9 });
+        const at = (set, car, t, extra) => build(t || T1, set, Object.assign({ car }, extra || {})).texts;
+        const read = (x, names) => names.map((n) => x[n].text).join(' ');
+        const TYRES = ['pFL', 'pFR', 'pRL', 'pRR', 'tyreBar', 'tFL', 'tFR', 'tRL', 'tRR', 'tyreDeg'], TRIP = ['r1Value', 'r1Unit', 'temp', 'tempUnit'], ENGINE = ['l1Value', 'l1Unit', 'l2Value', 'l2Unit'];
+        const us = { press: 'psi', temp: 'f', cons: 'mpgus' };
+        // nothing known of the car, or a European one: as it always was
+        [undefined, null, { press: 'bar', temp: 'c', cons: 'l100' }].forEach((car) => {
+            assert.strictEqual(read(at({}, car), TYRES), '2.6 1.9 2.5 2.5 bar 27 26 26 26 \u00b0C');
+            assert.strictEqual(read(at({}, car), TRIP), '5.9 l/100 km -17.5 \u00b0C');
+        });
+        assert.deepStrictEqual([read(at({}, us), TYRES), read(at({}, us), TRIP), read(at({ leftBlock: 'engine' }, us), ENGINE)], ['38 28 36 36 psi 81 79 79 79 \u00b0F', '39.9 mpg +1 \u00b0F', '219 \u00b0F 194 \u00b0F']);
+        const o = at({}, us, T1, { bc: { page: 'setup', index: 0, count: 5 } });
+        assert.strictEqual(read(o, ['setup0', 'setup1', 'setup2', 'setup3']), 'SPORT DRIVE 219 \u00b0F 38 L');
+        assert.strictEqual(read(at({}, us, T1, { bc: { page: 'temps', index: 4, count: 5 } }), ['r1Label', 'r1Value', 'r1Unit', 'r2Label', 'r2Value', 'r2Unit']), 'COOL 194 \u00b0F OUT +1 \u00b0F');
+        // what the cluster warns of does not depend on the unit it is written in
+        [['bar'], ['psi'], ['kpa']].forEach((p) => {
+            const x = build(T1, { unitPress: p[0] }), amber = D.CORNERS.filter((c) => x.texts['p' + c].color[2] < 0.3);
+            assert.deepStrictEqual(amber, ['FR'], p[0]);
+            assert.deepStrictEqual(x.uniforms, build(T1).uniforms, 'the drawing itself');
+        });
+        // every combination, with the widest figures there are: inside its layer, no two texts on each other, clear of the left bracket
+        const zc = Geo.zoomOf('centre'), wide = Object.assign({}, T1, { tyreP: { FL: 3, FR: 3, RL: 3, RR: 3 }, tyreT: { FL: 104, FR: -40, RL: 118, RR: 100 }, outside: 48.5, oil: 148, coolant: 118, consumption: 2.3 });
+        ['bar', 'psi', 'kpa'].forEach((press) => ['c', 'f'].forEach((temp) => ['l100', 'kml', 'mpguk', 'mpgus'].forEach((cons) => ['tyres', 'engine'].forEach((leftBlock) => ['trip', 'temps', 'setup'].forEach((page) => {
+            const x = build(wide, { unitPress: press, unitTemp: temp, unitCons: cons, leftBlock, leftBottom: 'consumption' }, { bc: { page, index: 0, count: 5 } }).texts, boxes = [];
+            V.TEXTS.forEach((t) => {
+                const s = x[t.name].text;
+                if (!s) return;
+                const w = F.width(F[t.face], s, t.cap, t.spacing), k = x[t.name].scale || 1, z = Geo.zoomOf(t.zoom), zk = z ? z.k : 1, ax = typeof x[t.name].x === 'number' ? x[t.name].x : t.x;
+                assert.ok(F.covers(F[t.face], s), t.name + ': ' + s);
+                assert.ok(w * k <= t.w && s.length <= t.max, t.name + ' "' + s + '" is ' + w.toFixed(0) + ' px wide, its layer ' + t.w);
+                const p = Geo.toPanel(z, ax, t.baseline), W0 = w * k * zk;
+                boxes.push({ n: t.name + ' "' + s + '"', x: t.align === 'center' ? p[0] - W0 / 2 : t.align === 'right' ? p[0] - W0 : p[0], y: p[1] - t.cap * k * zk, w: W0, h: t.cap * k * zk });
+            });
+            boxes.forEach((a, i) => { assert.ok(inside(a), a.n); boxes.slice(i + 1).forEach((b) => assert.ok(!overlap(a, b), a.n + ' and ' + b.n)); });
+            boxes.filter((b) => /^[pt][FR][LR] /.test(b.n)).forEach((b) => [b.y, b.y + b.h].forEach((y) => {
+                const d = Geo.toDesign(zc, 0, y)[1], edge = Geo.toPanel(zc, Geo.mirrorX(Geo.bracketOuterX(d), -1), d)[0];
+                assert.ok(edge - (b.x + b.w) >= 8, b.n + ' ' + (edge - b.x - b.w).toFixed(1) + ' px from the left bracket');
+            }));
+            all.push(1);
+        })))));
+        assert.strictEqual(all.length, 3 * 2 * 4 * 2 * 3);
+    },
     'fonts cover every string the theme can show'() {
-        const B = require(A + 'mt_bc'), RO = require(A + 'mt_readouts').READOUTS;
+        const B = require(A + 'mt_bc'), RO = require(A + 'mt_readouts').READOUTS, Un = require(A + 'mt_units');
         const strings = ['SPORT+', 'SPORT INDIVIDUAL', 'ECO PRO', 'COMFORT', 'COMFORT+', 'COMFORT PLUS', 'ADAPTIVE', 'DEMO', 'km/h', 'mph', 'km', 'OFF', 'TOTAL', 'bar', '\u00b0C', 'l/100 km'];
         Object.keys(B.PAGES).forEach((k) => strings.push(B.PAGES[k].title, B.PAGES[k].sub));
-        Object.keys(RO).forEach((k) => strings.push(RO[k].label, RO[k].short, RO[k].unit));
+        Object.keys(Un.NAMES).forEach((k) => Object.keys(Un.NAMES[k]).forEach((u) => strings.push(Un.NAMES[k][u])));
+        Object.keys(RO).forEach((k) => strings.push(RO[k].label, RO[k].short, RO[k].unit(Un.resolve(() => undefined, null))));
         strings.forEach((s) => assert.ok(F.covers(F.lbl, s), s));
         ['0123456789', '--', '-:--', '5.9', '1:05', 'PRNDSM', '1/2', '+12.5', '-4', '12:59'].forEach((s) => assert.ok(F.covers(F.num, s), s));
     },

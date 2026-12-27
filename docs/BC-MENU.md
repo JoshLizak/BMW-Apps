@@ -7,7 +7,7 @@ never touches the BC button:
 
 | BC button setting | What a BC press does | Default |
 |---|---|---|
-| **M Track BC panel** | M Track's own BC panel on the right moves to its next page: the drive overview (driving mode, gearbox, oil temperature, fuel: the first page), trip average (consumption, average speed), range and fuel, distance and drive time, temperatures. Pick the pages you want on the BC widgets page. While BMW's own cluster shows (COMFORT), the button pages BMW's BC and M Track's page stays | yes |
+| **M Track BC panel** | M Track's own BC panel on the right moves to its next page: the drive overview (driving mode, gearbox, oil temperature, fuel: the first page), trip average (consumption, average speed), range and fuel, distance and drive time, temperatures. Pick the pages you want on the BC and units page. While BMW's own cluster shows (COMFORT), the button pages BMW's BC and M Track's page stays | yes |
 | **Show BMW's BC (peek)** | M Track steps aside for a set time (5 to 30 s; 10 s by default). The BMW cluster comes back with its own BC card, and further presses page through BMW's BC as usual. M Track returns when the time is up | |
 | **Off** | M Track ignores the button. The right panel shows the two readouts you pick | |
 
@@ -51,7 +51,7 @@ scene is released."* Cockpit+ (Hyperionism/idrive7-cockpit-plus) sees the same: 
 | Steering-column stalk | `de.bmw.body.Light` · `IndicatorSteeringColumn` · `operationColumnStalks` | bit `0x40` goes down then up within 1.2 s. A longer hold is BMW's trip reset and is not counted. Bits `0x01`/`0x02` (indicators), `0x04` (flash), `0x08` (main beam) never count. Car-verified by Cockpit+ on a KOMBI4 |
 | The cluster's BC page | `de.bmw.infotainment.KombiIF` · `statusKombiSelection` · `statusActivationInstrumentPackBC` | the value changes when the cluster's BC page changes. The first value is only the baseline |
 
-One press seen on both counts once. M Track subscribes to these fields; it never writes them. BC widgets (and
+One press seen on both counts once. M Track subscribes to these fields; it never writes them. BC and units (and
 Diagnostics) show whether the signal has been seen, from which source, and how many presses were counted.
 
 ## Still to verify on a G21 (parked)

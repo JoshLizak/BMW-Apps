@@ -28,6 +28,7 @@ const { Telemetry } = require('./mt_telemetry');
 const { Glide, Lead, Pace, SignPop } = require('./mt_smooth');
 const { Frost } = require('./mt_frost');
 const { DieselSim } = require('./mt_sim');
+const Un = require('./mt_units');
 const Sg = require('./mt_signals');
 const Probe = require('./mt_probe');
 const { flashOff } = require('./mt_sign');
@@ -103,6 +104,12 @@ class Engine extends EventEmitter {
         this.heardAt = {};         // iface -> when it last sent something, and { at, dropped } while its provider is gone
         this.goneProv = {};
         this.tyreRead = {};        // the tyre values that came by reading them: they are over when the reads stop
+        this.carUnits = { press: null, temp: null, cons: null };     // the units the car is set to, as far as it has said (_units)
+        this.tyreUnit = null;      // the unit its tyre pressures come in, told by themselves
+        this.tyreDeg = null;       // the degrees its tyre temperatures come in ('c', 'f'; null: not known), and from when they count
+        this.tyreDegAt = -1e12;
+        this.tyreTRaw = null;      // the temperatures that came before those degrees were known
+        this.tyrePollAt = -1e12;   // when the tyres were last asked for
         this.ccName = null;        // id -> { name, color }: the messages' names as the cluster has them
         this.ccLast = null;        // { id, seq }: newCCMessage's newest message and when it came, in ccSeq's order
         this.doorState = null;     // { FL, FR, RL, RR } once the door switches came
@@ -369,16 +376,28 @@ class Engine extends EventEmitter {
             // the pressure unit, once a value says it for sure, holds until every tyre says another: a flat tyre reads as one
             case 'statusTyrePressure':
             case 'statusTargetTyrePressure': {
-                const x = D.tyrePressures(v, field === 'statusTyrePressure' ? 'actualValuePressureTyre' : 'targetPressureTyre', this.tyreUnit);
-                if (x.unit && x.unit !== this.tyreUnit) { this.tyreUnit = x.unit; this.log.info('tyre pressures in ' + x.unit); }
+                const x = D.tyrePressures(v, field === 'statusTyrePressure' ? 'actualValuePressureTyre' : 'targetPressureTyre', this.tyreUnit || this.carUnits.press);
+                if (x.unit && x.unit !== this.tyreUnit) { this.tyreUnit = x.unit; this.log.info('tyre pressures in ' + x.unit); this._degrees(now); }
                 const k = field === 'statusTyrePressure' ? 'tyreP' : 'tyreTarget';
                 if (polled) this.tyreRead[k] = true;
                 t.set(k, D.anyCorner(x) ? x : null);
                 break;
             }
-            case 'statusTyreTemperature': { const x = D.tyreTemps(v, this.tyreUnit === 'psi'); if (polled) this.tyreRead.tyreT = true; t.set('tyreT', D.anyCorner(x) ? x : null); break; }
+            // in the car's degrees: none shown while M Track does not know which those are
+            case 'statusTyreTemperature': {
+                if (polled) this.tyreRead.tyreT = true;
+                this.tyreTRaw = this.tyreDeg === null ? v : null;
+                if (now >= this.tyreDegAt) this._tyreTemps(v);
+                break;
+            }
+            case 'statusNewCurrentUnitsStatusExt': this._units(D.carUnits(v), now); break;
             case 'ExteriorTemperature': t.set('outside', D.ambient(v)); break;
-            case 'statusBordcomputerAverage': { const x = D.bcAverage(v); t.set('consumption', x.consumption); t.set('avgSpeed', x.avgSpeed); break; }
+            case 'statusBordcomputerAverage': {
+                const x = D.bcAverage(v);
+                t.set('consumption', x.consumption); t.set('avgSpeed', x.avgSpeed);
+                this._units({ cons: D.consUnit(v && v.statusUnitOfMeasurementConsumptionBC) }, now);
+                break;
+            }
             case 'statusBordcomputerTravelData': { const x = D.bcTravel(v); t.set('tripKm', x.tripKm); t.set('tripMin', x.tripMin); break; }
             // the cluster's time and when it came: the readout runs on from it (the car may not send every minute)
             case 'statusShowTimeDate': { const x = D.clock(v); t.set('clock', x ? { h: x.h, m: x.m, s: x.s, at: now } : null); break; }
@@ -463,6 +482,37 @@ class Engine extends EventEmitter {
         }
     }
 
+    /** What the car says about its units ({ press, temp, cons }, some of them); where it says nothing its last word stays. */
+    _units(x, now) {
+        const c = this.carUnits;
+        let news = false;
+        Object.keys(x).forEach((k) => { if (x[k] && x[k] !== c[k]) { c[k] = x[k]; news = true; } });
+        if (news) { this.log.info('the car\'s units: ' + Un.say(c)); this._degrees(now); }
+        if (Object.keys(c).some((k) => c[k])) this.tele.set('units', Un.say(c));
+    }
+    /**
+     * The degrees the tyres' temperatures come in, when something new about them is known: what was read before is dropped and
+     * read again, at once, or, when M Track took them for others until now (the driver has changed them), a moment later: the
+     * car's next values may still be in the old ones.
+     */
+    _degrees(now) {
+        const deg = D.tyreDegrees(this.carUnits, this.tyreUnit), first = this.tyreDeg === null, raw = this.tyreTRaw;
+        if (deg === this.tyreDeg) return;
+        this.tyreDeg = deg;
+        this.tyreDegAt = now + (first ? 0 : T.tyreUnitMs);
+        this.tyrePollAt = this.tyreDegAt - T.tyrePollMs;
+        this.tyreTRaw = null;
+        if (first && raw) this._tyreTemps(raw);
+        else if (this.tele.get('tyreT') !== null) this.tele.set('tyreT', null);
+    }
+    /** The tyres' temperatures as they came, none while their degrees are not known. */
+    _tyreTemps(v) {
+        const x = this.tyreDeg === null ? null : D.tyreTemps(v, this.tyreDeg === 'f');
+        this.tele.set('tyreT', D.anyCorner(x) ? x : null);
+    }
+    /** The car's units for what the cluster shows: its own word, else what its tyres come in. */
+    _carUnits() { const c = this.carUnits; return { press: c.press || this.tyreUnit, temp: c.temp || this.tyreDeg, cons: c.cons }; }
+
     /**
      * Since when the messages' provider (KombiInterface_2) can answer: when it was first there. It may come up well after
      * the app. Where the binding does not say who is there: since it was subscribed.
@@ -487,7 +537,7 @@ class Engine extends EventEmitter {
             const heard = Math.max(g.at, this.heardAt[i] || 0);
             if (now - heard < T.goneMs || heard > g.at + T.goneMs || i === Sg.CC_IFACE || i === Sg.KI_IFACE) return;
             g.dropped = true;
-            const keys = this.tele.drop(i, ['engine']);
+            const keys = this.tele.drop(i, ['engine', 'units']);
             if (keys.some((k) => k === 'doors')) { this.doorState = null; this.doorNames = ''; }
             if (keys.some((k) => k === 'stage' || k === 'gear')) { this.boxStage = this.boxGear = false; this.selStage = this.selGear = null; }
             if (keys.length) this.log.warn('signals: ' + i.split('.').pop() + ' is gone: ' + keys.join(', ') + ' dropped');
@@ -598,7 +648,7 @@ class Engine extends EventEmitter {
         const view = mask && !this.demo && (choice === 'window' || choice === 'notice') ? (fresh ? choice : choice === 'window' ? 'bmwbar' : 'after') : 'bar';
         let text = '';
         if (mask) text = 'Door open';
-        else if (active && num(this.ccNewAt) && now - this.ccNewAt >= 0 && now - this.ccNewAt < T.ccHoldMs + T.msgShowMs) text = cc.m ? cc.m.name : 'Check Control message';
+        else if (active && num(this.ccNewAt) && now - this.ccNewAt >= 0 && now - this.ccNewAt < T.ccHoldMs + T.msgShowMs) text = cc.m ? cc.m.name : V.CC_TEXT;
         const triangle = active ? (cc.red ? 3 : 2) : (mask ? 1 : 0);
         if (!mask && (this.frostNow || this.keyNow) && !this.demo) return { text: '', doors: 0, triangle, view: 'bmwbar', own: this.keyNow ? 'key' : 'cold' };
         return { text, doors: mask, triangle, view };
@@ -868,7 +918,7 @@ class Engine extends EventEmitter {
             this._providers(now);
             this._pollMoving(now);
             // the tyres, while the tyre block is chosen (the car is not known to notify them)
-            if ((this.get('leftBlock') || 'tyres') === 'tyres' && now - (this.tyrePollAt || -1e12) >= T.tyrePollMs) {
+            if ((this.get('leftBlock') || 'tyres') === 'tyres' && now - this.tyrePollAt >= T.tyrePollMs) {
                 this.tyrePollAt = now;
                 ['tyreP', 'tyreT', 'tyreTarget'].forEach((k) => this.sig.poll(k, now));
             }
@@ -972,7 +1022,7 @@ class Engine extends EventEmitter {
         return V.build({
             t, sc, cold, rpm: rpmShown, shift, mode: this.demo ? (t.mode || 'sport') : s.mode,
             bc: { page: this.pages.current(), index: this.pages.index(), count: this.pages.count() },
-            demo: !!this.demo, night, get: this.get, message: this._message(now), sign: this._sign(now), lim: this._lim(now), acc: acc && Object.assign(acc, { pace }),
+            demo: !!this.demo, night, get: this.get, car: this._carUnits(), message: this._message(now), sign: this._sign(now), lim: this._lim(now), acc: acc && Object.assign(acc, { pace }),
         });
     }
 
@@ -1046,7 +1096,7 @@ class Engine extends EventEmitter {
         const shift = this.prevLights.update(t.rpm, sc, cold, now, this.get('shiftFlash') !== false);
         const mode = this.demo ? (t.mode || 'sport') : t.mode;
         const view = V.build({ t, sc, cold, rpm: t.rpm, shift, mode, bc: { page: this.pages.current(), index: this.pages.index(), count: this.pages.count() },
-            demo: !!this.demo, night: false, get: this.get, message: this._message(now), sign: this._limit(now), lim: this._lim(now), acc: this._acc(now) });
+            demo: !!this.demo, night: false, get: this.get, car: this._carUnits(), message: this._message(now), sign: this._limit(now), lim: this._lim(now), acc: this._acc(now) });
         return { view, t, sc, cold, rpm: t.rpm, shift, mode, get: this.get, speedText: require('./mt_format').speed(t.speed, this.get('speedCal')) };
     }
 
@@ -1072,7 +1122,7 @@ class Engine extends EventEmitter {
             msgRate: Math.round(this.rate.msgs.per(now)),
             // frames sent a second and the longest wait between two; new rpm values a second, as the car sent them and as read
             motion: { fps: Math.round(this.rate.frames.per(now)), gap: this.rate.frames.gap(now), sent: Math.round(this.rate.sent.per(now) * 10) / 10, read: Math.round(this.rate.read.per(now) * 10) / 10 },
-            engine: this.tele.get('engine'), sign: this._limit(now), lim: this._lim(now), acc: this._acc(now),
+            engine: this.tele.get('engine'), units: Un.say(this._carUnits(), true), sign: this._limit(now), lim: this._lim(now), acc: this._acc(now),
         };
     }
     _status(now, s) {

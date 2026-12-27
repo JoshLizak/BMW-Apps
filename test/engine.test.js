@@ -19,6 +19,7 @@ const quiet = { info() {}, warn() {}, error() {}, debug() {} };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const V2 = 'de.bmw.infotainment.vehicle.Vehicle2', CDS = 'de.bmw.infotainment.vehicle.CDS', FES = 'de.bmw.infotainment.drivingexcitement.FES';
 const VI = 'de.bmw.infrastructure.VehicleInformation', CCM = 'de.bmw.infotainment.checkcontrol.CheckControlMaster';
+const VEH = 'de.bmw.infotainment.vehicle.Vehicle', KIF = 'de.bmw.infotainment.KombiIF';
 const KI2 = 'de.bmw.infotainment.KombiInterface_2', DOORS = 'de.bmw.body.DoorsWindowsRoofMirrors', ENV = 'de.bmw.infrastructure.EnvironmentalInformation';
 /** The door switches as the car sends them: all closed but those given ({ DRD: ..., PSD, DRDR, PSDR }). */
 const door = (open) => { const v = {}; ['DRD', 'PSD', 'DRDR', 'PSDR'].forEach((k) => { v['statusDoorSwitch' + k] = open[k] !== undefined ? open[k] : 'TUERKONTAKT_GESCHLOSSEN'; }); return v; };
@@ -1404,16 +1405,106 @@ module.exports = {
         r.feed('de.bmw.infotainment.vehicle.Vehicle', 'statusDayNightChangeOver', { dayNightChangeOver: 'KEINE_AENDERUNG' });
         assert.strictEqual(r.eng.tele.get('dayNight'), 'night');
     },
-    'tyres: the unit from an inflated tyre holds, so a flat one reads (and temperatures follow psi)'() {
+    'tyres: the unit from an inflated tyre holds, so a flat one reads'() {
         const r = rig();
         const P = 'de.bmw.infotainment.vehicle.TPMS';
         r.feed(P, 'statusTyrePressure', { actualValuePressureTyreFLH: 25, actualValuePressureTyreFRH: 25, actualValuePressureTyreRLH: 26, actualValuePressureTyreRRH: 26 });
         r.feed(P, 'statusTyrePressure', { actualValuePressureTyreFLH: 25, actualValuePressureTyreFRH: 3, actualValuePressureTyreRLH: 26, actualValuePressureTyreRRH: 26 });
         assert.strictEqual(r.eng.tele.get('tyreP').FR, 0.3);
-        const p = rig();
-        p.feed(P, 'statusTyrePressure', { actualValuePressureTyreFLH: 360 });           // 36 psi
-        p.feed(P, 'statusTyreTemperature', { actualValueTemperatureTyreFLH: 120 });      // 80 F
-        assert.ok(Math.abs(p.eng.tele.get('tyreT').FL - 26.67) < 0.01);
+        // the car says its unit before a tyre has: one that is flat from the start reads too, and the tyres' own word is still the last
+        const f = rig();
+        f.feed(VEH, 'statusNewCurrentUnitsStatusExt', { unitOfMeasurementAirPressure: 3, unitOfMeasurementTemperature: 1 });
+        f.feed(P, 'statusTyrePressure', { actualValuePressureTyreFLH: 80, actualValuePressureTyreFRH: 65535, actualValuePressureTyreRLH: 65535, actualValuePressureTyreRRH: 65535 });
+        assert.ok(Math.abs(f.eng.tele.get('tyreP').FL - 0.552) < 0.01, '8 psi');
+        f.feed(P, 'statusTyrePressure', tyres('actualValuePressureTyre', 24));
+        assert.deepStrictEqual([f.eng.tele.get('tyreP').FL, f.eng.tyreUnit], [2.4, 'bar']);
+    },
+    async 'issue 3: a car set to psi and degC: 9 9 8 8 degC, not -13, and its values in its own units (or the chosen ones)'() {
+        // as the Z4 of that issue sent them: 32 31 33 32 psi, 9 9 8 8 degC, no target pressures, 3.1 km/l
+        const r = await carRig({ leftBlock: 'tyres' }), e = r.eng;
+        const block = () => ['pFL', 'pFR', 'pRL', 'pRR', 'tyreBar', 'tFL', 'tFR', 'tRL', 'tRR', 'tyreDeg'].map(r.text).join(' ');
+        r.set.val = { statusTyrePressure: tyres('actualValuePressureTyre', [320, 310, 330, 320]), statusTyreTemperature: tyres('actualValueTemperatureTyre', [49, 49, 48, 48]), statusTargetTyrePressure: tyres('targetPressureTyre', 65535) };
+        r.show(52, 'D');
+        await r.driveAsync(1000, 52);
+        assert.strictEqual(block(), '32 31 33 32 psi -- -- -- -- \u00b0C', 'psi goes with either degrees: none shown until the car has said which');
+        const asked = r.set.asked.statusTyreTemperature;
+        r.feed(VEH, 'statusNewCurrentUnitsStatusExt', { unitOfMeasurementAirPressure: 3, unitOfMeasurementTemperature: 1 });
+        await r.driveAsync(300, 52);
+        assert.strictEqual(block(), '32 31 33 32 psi 9 9 8 8 \u00b0C');
+        assert.strictEqual(r.set.asked.statusTyreTemperature, asked + 1, 'read again at once, and once');
+        r.feed(KIF, 'statusBordcomputerAverage', { consumptionAverage1BC1: 31, statusUnitOfMeasurementConsumptionBC: 4, speedAverage1BC1: 210, statusUnitOfMeasurementSpeedBC: 1 });
+        r.feed(ENV, 'ExteriorTemperature', { temperatureExterior: 91 });
+        r.st.set('bcPage_setup', false);
+        await r.driveAsync(300, 52);
+        assert.deepStrictEqual(['title1', 'r1Value', 'r1Unit', 'temp', 'tempUnit'].map(r.text), ['TRIP AVERAGE', '3.1', 'km/l', '+5.5', '\u00b0C']);
+        assert.deepStrictEqual([e.status().units, e.tele.get('consumption').toFixed(1)], ['psi, \u00b0C, km/l', '32.3']);
+        // others chosen in the settings, one by one and back
+        r.st.set('unitPress', 'bar'); assert.strictEqual(block(), '2.2 2.1 2.3 2.2 bar 9 9 8 8 \u00b0C');
+        r.st.set('unitTemp', 'f'); assert.strictEqual(block(), '2.2 2.1 2.3 2.2 bar 48 48 46 46 \u00b0F');
+        r.st.set('unitPress', 'kpa'); assert.strictEqual(block(), '221 214 228 221 kPa 48 48 46 46 \u00b0F');
+        r.st.set('unitCons', 'l100');
+        assert.deepStrictEqual(['r1Value', 'r1Unit', 'temp', 'tempUnit'].map(r.text), ['32.3', 'l/100 km', '+42', '\u00b0F']);
+        ['unitPress', 'unitTemp', 'unitCons'].forEach((k) => r.st.set(k, 'car'));
+        assert.strictEqual(block(), '32 31 33 32 psi 9 9 8 8 \u00b0C');
+        assert.strictEqual(e.previewModel().view.texts.tyreBar.text, 'psi', 'the preview on the centre screen too');
+        // who sent the units is gone: they stay what they are
+        r.subs[VEH].available = r.subs[KIF].available = true; await r.driveAsync(200, 52);
+        r.subs[VEH].available = r.subs[KIF].available = false; await r.driveAsync(C.TIMING.goneMs + 12000, 52);
+        assert.strictEqual(e.tele.get('consumption'), null);
+        assert.deepStrictEqual([block(), e.status().units], ['32 31 33 32 psi 9 9 8 8 \u00b0C', 'psi, \u00b0C, km/l']);
+        e.stop();
+    },
+    async 'the tyres\' degrees where the car does not say them: bar and kPa mean degC, psi what the consumption says'() {
+        const BC = (u) => ({ consumptionAverage1BC1: 310, statusUnitOfMeasurementConsumptionBC: u, speedAverage1BC1: 210, statusUnitOfMeasurementSpeedBC: 1 });
+        // [the tyres' raw pressure, temperature, the consumption's unit, what stands on the cluster]
+        for (const c of [[24, 49, 1, '2.4 9 \u00b0C'], [24, 49, 7, '2.4 9 \u00b0C'], [2400, 49, 4, '240 9 \u00b0C'], [320, 49, 4, '32 9 \u00b0C'], [320, 49, 'VERBRAUCH_IN_L_S_100KM', '32 9 \u00b0C'], [320, 49, 2, '32 9 \u00b0C'], [320, 120, 3, '32 80 \u00b0F'], [320, 120, 7, '32 -- \u00b0C']]) {
+            for (const first of [true, false]) {
+                const r = await carRig({ leftBlock: 'tyres' });
+                r.set.val = { statusTyrePressure: tyres('actualValuePressureTyre', c[0]), statusTyreTemperature: tyres('actualValueTemperatureTyre', c[1]) };
+                if (first) r.feed(KIF, 'statusBordcomputerAverage', BC(c[2]));
+                r.show(52, 'D');
+                await r.driveAsync(500, 52);
+                if (!first) { r.feed(KIF, 'statusBordcomputerAverage', BC(c[2])); await r.driveAsync(500, 52); }
+                assert.strictEqual(['pFL', 'tFL', 'tyreDeg'].map(r.text).join(' '), c[3], JSON.stringify(c) + ' ' + first);
+                r.eng.stop();
+            }
+        }
+        // temperatures that come before their degrees are known (a car may send them once and not again): used as soon as they are
+        const g = rig(), T4 = (n) => tyres('actualValueTemperatureTyre', n);
+        g.feed(TPMS, 'statusTyreTemperature', T4(49));
+        assert.strictEqual(g.eng.tele.get('tyreT'), null);
+        g.feed(TPMS, 'statusTyrePressure', tyres('actualValuePressureTyre', 24));
+        assert.deepStrictEqual(g.eng.tele.get('tyreT'), { FL: 9, FR: 9, RL: 9, RR: 9 });
+        const h = rig();
+        h.feed(TPMS, 'statusTyrePressure', tyres('actualValuePressureTyre', 320));
+        h.feed(TPMS, 'statusTyreTemperature', T4(120));
+        assert.strictEqual(h.eng.tele.get('tyreT'), null, 'psi alone says nothing about them');
+        h.feed(KIF, 'statusBordcomputerAverage', BC(3));
+        assert.ok(Math.abs(h.eng.tele.get('tyreT').FL - 26.67) < 0.01);
+        // a car in the USA that says it: 80 degF is 26.7 degC inside, 80 again on the cluster
+        const us = await carRig({ leftBlock: 'tyres' });
+        us.set.val = { statusTyrePressure: tyres('actualValuePressureTyre', 360), statusTyreTemperature: tyres('actualValueTemperatureTyre', 120) };
+        us.feed(VEH, 'statusNewCurrentUnitsStatusExt', { unitOfMeasurementAirPressure: 'PSI', unitOfMeasurementTemperature: 'FAHRENHEIT' });
+        us.show(52, 'D'); await us.driveAsync(500, 52);
+        assert.ok(Math.abs(us.eng.tele.get('tyreT').FL - 26.67) < 0.01);
+        assert.deepStrictEqual(['pFL', 'tyreBar', 'tFL', 'tyreDeg'].map(us.text), ['36', 'psi', '80', '\u00b0F']);
+        us.eng.stop();
+    },
+    async 'the driver sets the car to other degrees: no temperature is ever read in the wrong ones'() {
+        const r = await carRig({ leftBlock: 'tyres' }), seen = [];
+        const car = (raw) => { r.set.val = { statusTyrePressure: tyres('actualValuePressureTyre', 24), statusTyreTemperature: tyres('actualValueTemperatureTyre', raw) }; };
+        const units = (t) => r.feed(VEH, 'statusNewCurrentUnitsStatusExt', { unitOfMeasurementAirPressure: 1, unitOfMeasurementTemperature: t });
+        const shown = async (ms) => { for (let i = 0; i < ms; i += 100) { await r.driveAsync(100, 52); seen.push(r.text('tFL') + ' ' + r.text('tyreDeg')); } };
+        car(49); units(1); r.show(52, 'D'); await shown(6000);
+        assert.deepStrictEqual(seen.filter((x, i) => seen.indexOf(x) === i), ['9 \u00b0C']);
+        // 9 degC is 48 degF. The tyres' own values follow a second and a half after the car has said that they will
+        seen.length = 0; units(2); await shown(1500); car(88); await shown(12000);
+        assert.deepStrictEqual(seen.filter((x, i) => seen.indexOf(x) === i), ['48 \u00b0F', '-- \u00b0F'], seen.join(', '));
+        assert.strictEqual(seen[seen.length - 1], '48 \u00b0F');
+        assert.ok(seen.filter((x) => /--/.test(x)).length <= 25, 'dashes for no more than about two seconds');
+        seen.length = 0; units(1); car(49); await shown(5000);
+        assert.deepStrictEqual([seen.filter((x) => !/^(9|--) \u00b0C$/.test(x)), seen[seen.length - 1]], [[], '9 \u00b0C'], seen.join(', '));
+        r.eng.stop();
     },
     'every age is counted on a clock nobody sets: no module of the app takes the time of day for it'() {
         const dir = path.join(__dirname, '..', 'apps', 'markwwd_mtrack');

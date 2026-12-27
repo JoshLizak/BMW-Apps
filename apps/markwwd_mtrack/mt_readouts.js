@@ -3,22 +3,25 @@
  * mt_readouts.js - what a side panel or a BC page can show. Every readout is backed by a car signal; with no
  * valid value it reads "--". Pure, Node 8.
  *
- *   READOUTS[id] = { label, short, unit, value(t) -> string }   t: the telemetry snapshot (mt_telemetry.snapshot())
+ *   READOUTS[id] = { label, short, unit(u) -> string, value(t, u) -> string }   t: the telemetry snapshot
+ *                                              (mt_telemetry.snapshot()); u: the units to write it in (mt_units.resolve())
  *   (short: the label in the BC block's narrow column)
  */
 const F = require('./mt_format');
+const Un = require('./mt_units');
 
+const is = (name) => () => name, temp = (u) => u.names.temp;
 const READOUTS = {
-    oil: { short: 'OIL', label: 'OIL', unit: '°C', value: (t) => F.temp(t.oil) },
-    coolant: { short: 'COOL', label: 'COOLANT', unit: '°C', value: (t) => F.temp(t.coolant) },
-    outside: { short: 'OUT', label: 'OUTSIDE', unit: '°C', value: (t) => F.outside(t.outside) },
-    range: { short: 'RNG', label: 'RANGE', unit: 'km', value: (t) => F.int(t.rangeKm) },
-    fuelL: { short: 'FUEL', label: 'FUEL', unit: 'L', value: (t) => F.int(t.fuelL) },
-    consumption: { short: 'AVG', label: 'AVG CONSUMPTION', unit: 'l/100 km', value: (t) => F.dec1(t.consumption) },
-    avgSpeed: { short: 'AVG', label: 'AVG SPEED', unit: 'km/h', value: (t) => F.int(t.avgSpeed) },
-    tripKm: { short: 'DIST', label: 'DISTANCE', unit: 'km', value: (t) => F.int(t.tripKm) },
-    tripTime: { short: 'TIME', label: 'DRIVE TIME', unit: 'h', value: (t) => F.duration(t.tripMin) },
-    none: { short: '', label: '', unit: '', value: () => '' },
+    oil: { short: 'OIL', label: 'OIL', unit: temp, value: (t, u) => Un.temp(t.oil, u) },
+    coolant: { short: 'COOL', label: 'COOLANT', unit: temp, value: (t, u) => Un.temp(t.coolant, u) },
+    outside: { short: 'OUT', label: 'OUTSIDE', unit: temp, value: (t, u) => Un.outside(t.outside, u) },
+    range: { short: 'RNG', label: 'RANGE', unit: is('km'), value: (t) => F.int(t.rangeKm) },
+    fuelL: { short: 'FUEL', label: 'FUEL', unit: is('L'), value: (t) => F.int(t.fuelL) },
+    consumption: { short: 'AVG', label: 'AVG CONSUMPTION', unit: (u) => u.names.cons, value: (t, u) => Un.cons(t.consumption, u) },
+    avgSpeed: { short: 'AVG', label: 'AVG SPEED', unit: is('km/h'), value: (t) => F.int(t.avgSpeed) },
+    tripKm: { short: 'DIST', label: 'DISTANCE', unit: is('km'), value: (t) => F.int(t.tripKm) },
+    tripTime: { short: 'TIME', label: 'DRIVE TIME', unit: is('h'), value: (t) => F.duration(t.tripMin) },
+    none: { short: '', label: '', unit: is(''), value: is('') },
 };
 /** For the settings' choices: [id, name]. */
 const CHOICES = [

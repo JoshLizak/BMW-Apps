@@ -1,5 +1,17 @@
 # Changelog
 
+## M Track 0.6.5 (2026-12-27)
+
+- **The tyres' temperatures are right on a car that shows psi and °C** (issue #3: −13 °C in place of 9 °C on a Z4). The car sends them in the degrees it is set to, and M Track took psi to mean °F.
+  Now it goes by what the car says about its units. A car that does not say it: bar and kPa mean °C, and with psi the unit of its average consumption decides (mpg US: °F, else °C). While M Track
+  cannot tell, and for 2 s after the car has said that it is set to others, it shows dashes.
+- **M Track shows the car's own units** (issue #3): tyre pressures in bar, psi or kPa, temperatures in °C or °F, the average consumption in l/100 km, km/l or mpg. On a car that is set to bar, °C and
+  l/100 km nothing changes. Each can also be chosen on the page *BC widgets*, which is now called **BC and units** and says what the car is set to. Speed and distances stay in km/h and km (with
+  the mph line, if you want it).
+- **Any fuel tank size from 30 to 99 L** (issue #4), by the litre, in *Appearance → Fuel tank size*. The size you had chosen stays.
+- **A Check Control message in another script** (Korean, Chinese, Cyrillic, ...) says "Check Control message" in M Track's bar. Its letters are not in M Track's font, and pieces of it or question marks were
+  left. Letters such as ł, ø, æ and typographic quotes and dashes are written with the nearest plain ones.
+
 ## M Track 0.6.4 (2026-12-26)
 
 - **The window onto BMW's warning bar is lower, instead of open for a shorter time.** For the warning at 3 °C or colder and "Vehicle key missing" it now begins where that bar begins. It began 14 px higher, for the

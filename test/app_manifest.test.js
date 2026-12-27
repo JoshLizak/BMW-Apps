@@ -19,6 +19,9 @@ const PROVEN = {
 };
 // the Check Control messages' names and the door switches: the G21 installed with them (0.3.7's build tried them there)
 Object.assign(PROVEN, { ccList: 'rs', CentralLockingSystemAndPanelStatus: 's' });
+// the car's units: the kit asks for them for every app that does not name this interface itself (its build.py, PLATFORM_PROXIES: the set
+// BMW's own apps declare); released apps do too (Redline, Cockpit+, cluster_themes), beside the day and night: Live Data, adam_shiftlights
+Object.assign(PROVEN, { statusNewCurrentUnitsStatusExt: 'rs' });
 // app.json "signalsToTry": not yet seen to install on a car. The build on the head unit adds each only when BMW's own
 // interface generator takes it (tools/build_app.py); "signals" itself holds only what a car installed with. None now.
 const TO_TRY = {};
@@ -29,7 +32,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'markwwd_mtrack');
         assert.strictEqual(app.title, 'M Track');
-        assert.strictEqual(app.version, '0.6.4');
+        assert.strictEqual(app.version, '0.6.5');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, 'markwwd');
         assert.strictEqual(app.autostart, true);
@@ -60,6 +63,19 @@ module.exports = {
             if (s.type === 'choice') assert.ok(s.options.some((o) => o[0] === s.default), s.key);
             else if (s.type === 'number') assert.ok(s.steps.indexOf(s.default) >= 0, s.key);
             else assert.strictEqual(typeof s.default, 'boolean', s.key);
+        });
+    },
+    'settings: the tank by the litre (issue 4), each unit as the car has it until another is chosen, and every choice is one M Track can write'() {
+        const by = {}, { NAMES } = require(path.join(APP, 'mt_units'));
+        app.settings.forEach((s) => { by[s.key] = s; });
+        const tank = by.tankLitres.steps;
+        assert.deepStrictEqual([tank[0], tank[tank.length - 1], tank.length], [30, 99, 70]);
+        tank.forEach((l, i) => assert.strictEqual(l, 30 + i));
+        [40, 50, 52, 55, 59, 60, 65, 68].forEach((l) => assert.ok(tank.indexOf(l) >= 0, l + ' L'));       // 52: a Z4's; the others were there before
+        assert.strictEqual(by.tankLitres.default, 59);
+        [['unitPress', 'press'], ['unitTemp', 'temp'], ['unitCons', 'cons']].forEach((x) => {
+            assert.strictEqual(by[x[0]].default, 'car', x[0]);
+            assert.deepStrictEqual(by[x[0]].options.map((o) => o[0]), ['car'].concat(Object.keys(NAMES[x[1]])), x[0]);
         });
     },
     'every setting the code reads is declared'() {

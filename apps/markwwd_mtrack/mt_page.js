@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_page.js - M Track's centre-screen app: Home, Preview, Appearance, RPM, Shift lights, BC widgets, Driving
+ * mt_page.js - M Track's centre-screen app: Home, Preview, Appearance, RPM, Shift lights, BC and units, Driving
  * modes, Diagnostics, About. Drawn on the MGU App Kit's canvas screen (1600 x 520 logical px). With the kit's
  * GPU renderer every element registered with cv.target() takes a tap on the touchscreen and the iDrive
  * controller's turn and press, in drawing order (the rail first, then the page). Without it the same picture
@@ -52,12 +52,13 @@ const CX = 284, CR = 1584;
 const CH = 180;
 const TABS = [
     ['home', 'Home'], ['preview', 'Theme preview'], ['look', 'Appearance'], ['rpm', 'RPM'], ['shift', 'Shift lights'],
-    ['bc', 'BC widgets'], ['modes', 'Driving modes'], ['diag', 'Diagnostics'], ['about', 'About'],
+    ['bc', 'BC and units'], ['modes', 'Driving modes'], ['diag', 'Diagnostics'], ['about', 'About'],
 ];
 const LOOK_KEYS = ['palette', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'revFill', 'frameRate', 'revFeel', 'scaleLabels', 'modeTag', 'speed2', 'speedCal', 'strip', 'gearWindowX', 'carBadge', 'badgeWindowX', 'badgeWindowY', 'carHold', 'carSign', 'limSymbol', 'accLook', 'carLim', 'clock24', 'tankLitres'];
 const RPM_KEYS = ['engineProfile', 'rpmMax', 'redline', 'warnBand', 'coldEngine', 'coldLimit', 'coldWarmC'];
 const SHIFT_KEYS = ['shiftLights', 'shiftStart', 'shiftPoint', 'shiftFlash', 'gearFlash', 'shiftStyle', 'shiftLead'];
-const BC_KEYS = ['bcMode', 'bcPeekSec', 'bcPage_setup', 'bcPage_trip', 'bcPage_range', 'bcPage_dist', 'bcPage_temps', 'leftBlock', 'leftTop', 'leftBottom', 'rightTop', 'rightBottom'];
+const BC_KEYS = ['bcMode', 'bcPeekSec', 'bcPage_setup', 'bcPage_trip', 'bcPage_range', 'bcPage_dist', 'bcPage_temps', 'leftBlock', 'leftTop', 'leftBottom', 'rightTop', 'rightBottom',
+    'unitPress', 'unitTemp', 'unitCons'];
 const MODE_KEYS = ['followMode', 'modeEcoPro', 'modeComfort', 'modeComfortPlus', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback', 'fixedTheme'];
 const SAFETY_KEYS = ['enabled', 'autoStart', 'ccGuard', 'doorView', 'doorSec', 'barSec', 'speedTimeout', 'watchdog', 'preload'];
 
@@ -261,7 +262,10 @@ class Page {
             this.target(cv, x, y, w, h, this.g('pick ' + key, () => { this.pick(key); }), 'set:' + key, 10);
         }
     }
-    /** Settings in columns; the rows close up (to 30 px) so that every one of them has its place, also with no room below the page. */
+    /**
+     * Settings in columns; the rows close up (to 30 px) so that every one of them has its place, also with no room below the page.
+     * -> { x, y, h }: the place after the last one.
+     */
     rows(cv, keys, x, y, colW, cols, bottom) {
         const per = Math.ceil(keys.length / cols);
         const pitch = Math.max(34, Math.min(52, Math.floor((bottom - y + 4) / per))), h = pitch - 4;
@@ -270,6 +274,7 @@ class Page {
             const yy = y + r * pitch;
             if (yy + h <= bottom) this.row(cv, x + c * (colW + 16), yy, colW, k, h);
         });
+        return { x: x + Math.floor(keys.length / per) * (colW + 16), y: y + keys.length % per * pitch, h };
     }
 
     /** The values of a setting, to choose one. */
@@ -278,20 +283,21 @@ class Page {
         if (!it) return false;
         const opts = it.type === 'choice' ? it.options.map((o) => [o[0], o[1]])
             : (it.steps || []).map((s) => [s, (it.labels && it.labels[String(s)] !== undefined) ? it.labels[String(s)] : s + (it.unit ? ' ' + it.unit : '')]);
-        const cols = opts.length > 7 ? 2 : 1, per = Math.ceil(opts.length / cols);
-        const rowH = 42, w = cols * 360 + (cols - 1) * 12 + 40, h = per * rowH + 92;
+        // a long list (the tank's size, by the litre): ten beside one another, read along the lines
+        const grid = opts.length > 24, cols = grid ? 10 : opts.length > 7 ? 2 : 1, per = Math.ceil(opts.length / cols);
+        const colW = grid ? 112 : 360, gap = grid ? 8 : 12, rowH = 42, w = cols * (colW + gap) - gap + 40, h = per * rowH + 92;
         return this.openBox((cv, bottom) => {
             const x = (W - w) / 2, y = Math.max(44, (bottom - h) / 2 + 10);
             this.card(cv, x, y, w, h);
             cv.text(it.label, x + 22, y + 36, 19, '#ffffff', { font: 'bold', literal: true });
             const cur = this.get(key);
             const places = opts.map((o, i) => {
-                const c = Math.floor(i / per), r = i % per;
-                const ox = x + 20 + c * 372, oy = y + 56 + r * rowH, sel = o[0] === cur;
-                cv.roundRect(ox, oy, 360, rowH - 6, 8, sel ? '#3a2a10' : '#ffffff08');
+                const c = grid ? i % cols : Math.floor(i / per), r = grid ? Math.floor(i / cols) : i % per;
+                const ox = x + 20 + c * (colW + gap), oy = y + 56 + r * rowH, sel = o[0] === cur;
+                cv.roundRect(ox, oy, colW, rowH - 6, 8, sel ? '#3a2a10' : '#ffffff08');
                 cv.text(String(o[1]), ox + 16, oy + 25, 16, sel ? COL.accentHi : COL.text, { literal: true });
-                if (sel) cv.circle(ox + 340, oy + 18, 6, COL.accent);
-                return { x: ox, y: oy, w: 360, h: rowH - 6, r: 8, act: this.g('choose', () => { this.set(key, o[0]); return 'close'; }) };
+                if (sel) cv.circle(ox + colW - 20, oy + 18, 6, COL.accent);
+                return { x: ox, y: oy, w: colW, h: rowH - 6, r: 8, act: this.g('choose', () => { this.set(key, o[0]); return 'close'; }) };
             });
             return { box: [x, y, w, h], places, at: Math.max(0, opts.findIndex((o) => o[0] === cur)) };
         });
@@ -547,8 +553,9 @@ class Page {
         cv.text('Lights fill from the outside in; the flash is switched by the app (4 Hz).', x + 22, 290, 15, COL.faint, { literal: true });
     }
     bcTab(cv, bottom, st) {
-        this.title(cv, CX, 74, 'BC widgets');
-        this.rows(cv, BC_KEYS, CX, 88, (CR - CX - 16) / 2, 2, bottom - 70);
+        this.title(cv, CX, 74, 'BC widgets and units');
+        const free = this.rows(cv, BC_KEYS, CX, 88, (CR - CX - 16) / 2, 2, bottom - 70);
+        if (st) cv.text(st.units ? 'The car is set to ' + st.units : 'The car has not said its units yet: bar, \u00b0C, l/100 km', free.x + 18, free.y + Math.round(free.h / 2) + 6, 15, COL.dim, { literal: true });
         const bc = st && st.bc;
         if (!bc) return;
         const ago = bc.ago !== null ? Math.round(bc.ago / 1000) + ' s ago' : 'not yet';

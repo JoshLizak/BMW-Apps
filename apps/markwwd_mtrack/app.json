@@ -2,7 +2,7 @@
   "id": "markwwd_mtrack",
   "title": "M Track",
   "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with km/h and optional mph, tyre pressures, fuel and oil dials, shift lights and a BC panel, per driving mode. By markwwd.",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "vendor": "markwwd",
   "loggingId": "OAMT",
   "autostart": true,
@@ -57,7 +57,8 @@
     },
     "de.bmw.infotainment.vehicle.Vehicle": {
       "statusDayNightChangeOver": "rs",
-      "_optional": "the car's day / night (Night dimming Auto stays bright)"
+      "statusNewCurrentUnitsStatusExt": "rs",
+      "_optional": "the car's day / night (Night dimming Auto stays bright) and its units (then told by its values)"
     },
     "de.bmw.infotainment.misc.MDrive": {
       "dataDisplayGearbox": "s",
@@ -597,18 +598,153 @@
       "default": true
     },
     {
+      "key": "unitPress",
+      "label": "Tyre pressures in",
+      "type": "choice",
+      "default": "car",
+      "options": [
+        [
+          "car",
+          "The car's unit"
+        ],
+        [
+          "bar",
+          "bar"
+        ],
+        [
+          "psi",
+          "psi"
+        ],
+        [
+          "kpa",
+          "kPa"
+        ]
+      ]
+    },
+    {
+      "key": "unitTemp",
+      "label": "Temperatures in",
+      "type": "choice",
+      "default": "car",
+      "options": [
+        [
+          "car",
+          "The car's unit"
+        ],
+        [
+          "c",
+          "°C"
+        ],
+        [
+          "f",
+          "°F"
+        ]
+      ]
+    },
+    {
+      "key": "unitCons",
+      "label": "Average consumption in",
+      "type": "choice",
+      "default": "car",
+      "options": [
+        [
+          "car",
+          "The car's unit"
+        ],
+        [
+          "l100",
+          "l/100 km"
+        ],
+        [
+          "kml",
+          "km/l"
+        ],
+        [
+          "mpguk",
+          "mpg (UK)"
+        ],
+        [
+          "mpgus",
+          "mpg (US)"
+        ]
+      ]
+    },
+    {
       "key": "tankLitres",
       "label": "Fuel tank size",
       "type": "number",
       "default": 59,
       "steps": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
         40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
         50,
+        51,
+        52,
+        53,
+        54,
         55,
+        56,
+        57,
+        58,
         59,
         60,
+        61,
+        62,
+        63,
+        64,
         65,
-        68
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99
       ],
       "unit": "L"
     },

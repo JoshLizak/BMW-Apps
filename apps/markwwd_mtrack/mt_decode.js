@@ -133,7 +133,7 @@ function tank(v) {
         odoKm: num(m) && m >= 0 && m < 16777215 ? Math.floor(m) : null };
 }
 
-const CORNERS = ['FL', 'FR', 'RL', 'RR'];
+const CORNERS = ['FL', 'FR', 'RL', 'RR'], PSI_PER_BAR = 14.5038;
 /**
  * TPMS pressures (statusTyrePressure.actualValuePressureTyre..H, statusTargetTyrePressure.targetPressureTyre..H):
  * x0.1 in the unit the car displays, 65532 and up invalid. An inflated tyre's value says the unit for sure (bar
@@ -154,7 +154,7 @@ function tyreBar(raw, unit) {
     if (!num(raw) || raw <= 0 || raw >= 65532) return null;
     const u = unit || tyreUnit(raw), v = raw / 10;
     if (u === 'bar' && v <= 6.5) return { bar: v, unit: u };
-    if (u === 'psi' && v <= 95) return { bar: v / 14.5038, unit: u };
+    if (u === 'psi' && v <= 95) return { bar: v / PSI_PER_BAR, unit: u };
     if (u === 'kpa' && v <= 650) return { bar: v / 100, unit: u };
     return null;
 }
@@ -173,7 +173,29 @@ function tyrePressures(v, prefix, unit) {
     CORNERS.forEach((c) => { const x = u ? tyreBar(raw(c), u) : null; out[c] = x ? x.bar : null; });
     return out;
 }
-/** TPMS statusTyreTemperature.actualValueTemperatureTyre..H: raw - 40 in the car's degrees (F where it shows psi). */
+/**
+ * Vehicle.statusNewCurrentUnitsStatusExt: the units the car is set to, { press: 'bar' | 'kpa' | 'psi', temp: 'c' | 'f' }, null
+ * where it does not say (unitOfMeasurementAirPressure 1 bar, 2 kPa, 3 psi; unitOfMeasurementTemperature 1 degC, 2 degF; or names).
+ */
+function carUnits(v) {
+    const o = v && typeof v === 'object' ? v : {}, p = enumOf(o.unitOfMeasurementAirPressure), t = enumOf(o.unitOfMeasurementTemperature);
+    const name = (x, re) => typeof x === 'string' && re.test(x);
+    return {
+        press: p === 1 || name(p, /(^|_)BAR($|_)/) ? 'bar' : p === 2 || name(p, /(^|_)K(ILO)?_?PA/) ? 'kpa' : p === 3 || name(p, /(^|_)PSI($|_)/) ? 'psi' : null,
+        temp: t === 1 || name(t, /CELSIUS|(^|_)C$/) ? 'c' : t === 2 || name(t, /FAHRENHEIT|(^|_)F$/) ? 'f' : null,
+    };
+}
+/**
+ * The degrees the tyres' temperatures come in, 'c' or 'f': the ones the car is set to. Where it does not say so: degC with bar or
+ * kPa; with psi either is possible (a Z4 set to psi and degC, issue #3), degF only where it counts in US gallons. null: not known.
+ */
+function tyreDegrees(car, pressUnit) {
+    const c = car || {}, p = pressUnit || c.press;
+    if (c.temp) return c.temp;
+    if (p === 'bar' || p === 'kpa') return 'c';
+    return p === 'psi' && c.cons ? (c.cons === 'mpgus' ? 'f' : 'c') : null;
+}
+/** TPMS statusTyreTemperature.actualValueTemperatureTyre..H: raw - 40 in the car's degrees (tyreDegrees()), 65532 and up invalid. */
 function tyreTemps(v, fahrenheit) {
     const out = {};
     CORNERS.forEach((c) => {
@@ -193,15 +215,22 @@ function ambient(v) {
     return num(r) && r >= 0 && r < 255 ? r * 0.5 - 40 : null;
 }
 
-/** The BC consumption unit as l/100 km from the car's enum (1 l/100 km, 2 mpg UK, 3 mpg US, 4 km/l, 7 invalid). */
+const MPG_US = 235.214583, MPG_UK = 282.480936;     // l/100 km times mpg
+/** The unit the BC's consumption is in: 'l100' (1), 'mpguk' (2), 'mpgus' (3), 'kml' (4), by number or name; null: none of them. */
+function consUnit(unit) {
+    const u = enumOf(unit), name = (re) => typeof u === 'string' && re.test(u);
+    if (u === 3 || name(/MPG_?_?US/)) return 'mpgus';
+    if (u === 2 || name(/MPG_?_?UK/)) return 'mpguk';
+    if (u === 4 || name(/KM_?_?S?_?_?L/)) return 'kml';
+    return u === 1 || name(/L.*100/) ? 'l100' : null;
+}
+/** The BC's consumption in l/100 km from the car's unit (7 invalid; one not known here: as l/100 km). */
 function toL100(value, unit) {
     if (!num(value) || value <= 0 || value >= 6553) return null;
     const u = enumOf(unit);
     if (u === 7 || (typeof u === 'string' && /UNGUELTIG|UNBEFUELLT|INVALID/.test(u))) return null;
-    if (u === 3 || (typeof u === 'string' && /MPG_?_?US/.test(u))) return 235.214583 / value;
-    if (u === 2 || (typeof u === 'string' && /MPG_?_?UK/.test(u))) return 282.480936 / value;
-    if (u === 4 || (typeof u === 'string' && /KM_?_?S?_?_?L/.test(u))) return 100 / value;
-    return value;
+    const c = consUnit(unit);
+    return c === 'mpgus' ? MPG_US / value : c === 'mpguk' ? MPG_UK / value : c === 'kml' ? 100 / value : value;
 }
 
 /** KombiIF.statusBordcomputerAverage: average consumption (l/100 km) and average speed (km/h), x0.1. */
@@ -378,7 +407,7 @@ function dayNight(v) {
 
 module.exports = {
     rpm, speed, engineTemps, gearbox, gearSelection, program, programRaw, rawOf, driveMode, driveModeRaw, engineType, tank, ambient,
-    CORNERS, tyreUnit, tyreBar, tyrePressures, tyreTemps, anyCorner,
-    toL100, bcAverage, bcTravel, clock, stalk, STALK_BC, bcSelection, ccEntries, ccCount, dayNight, MODE_NAMES,
+    CORNERS, PSI_PER_BAR, tyreUnit, tyreBar, tyrePressures, carUnits, tyreDegrees, tyreTemps, anyCorner,
+    MPG_US, MPG_UK, consUnit, toL100, bcAverage, bcTravel, clock, stalk, STALK_BC, bcSelection, ccEntries, ccCount, dayNight, MODE_NAMES,
     doors, doorMask, ccNames, ccId, ccEmpty, ccRed, ccKey,
 };

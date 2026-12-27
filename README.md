@@ -22,14 +22,17 @@ from photos of the real cluster ([docs/DESIGN.md](docs/DESIGN.md)) and redrawn b
 - **The gear** in large white figures, its shifter letter beside it, and **three setup bars** to its right (BMW
   shows its shift setting there; M Track shows how sporty the driving mode is). A rule with brighter ends under it.
 - **The speed in km/h**, with an optional smaller **mph** line. Set Second speed line to Off for the single-speed layout.
-- **Tyre pressures and temperatures** (bar, °C) at the upper left; a tyre well under the car's own target
+- **Tyre pressures and temperatures** at the upper left; a tyre well under the car's own target
   pressure turns amber. Or two readouts of your choice instead.
-- **Drive overview** shows drive mode, transmission, oil temperature and fuel on the G21. Press BC to see the trip average. Disable the overview in BC widgets to start on trip average.
+- **The car's own units:** tyre pressures in bar, psi or kPa, temperatures in °C or °F and the average consumption in l/100 km, km/l or mpg, as the car
+  is set ([psi, °C and km/l](screenshots/43-units-psi.png), [psi, °F and mpg](screenshots/44-units-us.png)), or as you choose on the BC and units page.
+- **Drive overview** shows drive mode, transmission, oil temperature and fuel on the G21. Press BC to see the trip average. Disable the overview in BC and units to start on trip average.
 - **The odometer** over a hairline, then the **M Track BC panel** (a two-line title and two values), paged with the
   car's own BC button.
 - The **fuel gauge** (lower left) and **engine oil temperature gauge** (lower right) follow the G21's own dials: one
   slim white line with coloured ends, an orange-red needle in the dial's perspective and a grey fill. The oil scale runs from about 50 to 150 °C
-  and says `COLD` below 70 °C. The fuel pump turns amber in reserve. A missing reading hides the needle.
+  and says `COLD` below 70 °C. The fuel dial goes by your tank's size (Appearance → Fuel tank size, 30 to 99 L; 59 L on the G21 320d), and the pump turns amber in reserve.
+  A missing reading hides the needle.
 - **LIM ASSIST** left of the tyre pressures, the limiter's set speed under it: white in standby,
   [green while it limits](screenshots/25-lim-assist.png).
 - **The active cruise control** in the tyre pressures' place while it is on: the car ahead and the distance you have set.
@@ -157,12 +160,12 @@ not send and never invents values. It is read-only: no coding, no diagnostics, n
 
 <p align="center"><img src="screenshots/centre/home.png" width="100%" alt="M Track Home on the centre screen"></p>
 
-Home, Theme preview (a live miniature), Appearance, RPM, Shift lights, BC widgets, Driving modes, Diagnostics
+Home, Theme preview (a live miniature), Appearance, RPM, Shift lights, BC and units, Driving modes, Diagnostics
 (the decision and its reason, renderer state, every signal, a test pattern and a watchdog test for the car),
 and About. Use touch, or the iDrive knob (with the optional Controller gate; every setting is also in the kit's
 own list, **SETTINGS** at the top). Parked only: **Play demo** (a simulated diesel drive, marked DEMO) and the **test pattern**.
 
-| RPM | BC widgets | Driving modes |
+| RPM | BC and units | Driving modes |
 |---|---|---|
 | ![RPM](screenshots/centre/rpm.png) | ![BC](screenshots/centre/bc.png) | ![Modes](screenshots/centre/modes.png) |
 
@@ -176,9 +179,9 @@ Update, remove and recovery are covered in [docs/INSTALL.md](docs/INSTALL.md).
 
 ```sh
 npm install && npx playwright install chromium   # Playwright, for screenshots only
-npm test                                         # 220 unit and integration tests (also on Node 8.16.2)
+npm test                                         # 230 unit and integration tests (also on Node 8.16.2)
 npm run emu                                      # cluster http://localhost:8090, centre screen http://localhost:8077
-npm run shots                                    # 76 scenarios: the decision and what is drawn, screenshots/
+npm run shots                                    # 81 scenarios: the decision and what is drawn, screenshots/
 npm run build                                    # the Store's build, locally (inspection only: a placeholder SDK)
 ```
 

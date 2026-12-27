@@ -9,7 +9,8 @@
  *
  * input = { t (telemetry snapshot), sc (scale), cold (rpm or null), rpm (displayed rpm), shift ({lit, flash, on}),
  *           mode (slot or null), bc ({ page, index, count }), demo, night, get (settings), message (the engine's
- *           _message()), sign (null, or { limit: km/h, off, size, glow }: M Track's own speed-limit sign, in motion while it changes),
+ *           _message()), car (the units the car is set to, as far as it has said: mt_units.resolve()),
+ *           sign (null, or { limit: km/h, off, size, glow }: M Track's own speed-limit sign, in motion while it changes),
  *           lim (null: not known, or { state: 0 off | 1 standby | 2 active, assist, off, set: its set speed or 0 }: its own
  *           LIM ASSIST) }
  *
@@ -21,6 +22,7 @@
 const C = require('./mt_config');
 const F = require('./mt_fonts');
 const Fm = require('./mt_format');
+const Un = require('./mt_units');
 const G = require('./mt_geom');
 const S = require('./mt_sheets');
 const D = require('./mt_decode');
@@ -155,11 +157,26 @@ TEXTS.forEach((t) => {
 const TEXT = {};
 TEXTS.forEach((t) => { TEXT[t.name] = t; });
 
-/** A message in the letters the label face has: accents dropped, anything else unknown as a space. */
+/** What a message's bar says where nothing better is known: no name from the car, or one the label face has no letters for. */
+const CC_TEXT = 'Check Control message';
+/** Letters and marks that are not an accented one: as the label face has them. */
+const LIKE = { '\u00df': 'ss', '\u00c6': 'AE', '\u00e6': 'ae', '\u0152': 'OE', '\u0153': 'oe', '\u00d8': 'O', '\u00f8': 'o', '\u0110': 'D', '\u0111': 'd', '\u00d0': 'D', '\u00f0': 'd',
+    '\u0141': 'L', '\u0142': 'l', '\u0131': 'i', '\u00de': 'Th', '\u00fe': 'th', '\u2018': '\'', '\u2019': '\'', '\u201a': '\'', '\u201c': '"', '\u201d': '"', '\u201e': '"', '\u2013': '-', '\u2014': '-', '\u2026': '...' };
+/**
+ * A message in the letters the label face has: accents dropped, anything else unknown as a space (question marks in a row too:
+ * letters lost on their way). The car's language may have other letters altogether (Korean, Chinese, Cyrillic, ...): where
+ * most of them are missing, CC_TEXT in place of what is left.
+ */
 function plain(s) {
-    let x = String(s);
-    try { x = x.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* as it is */ }
-    return x.replace(/\u00df/g, 'ss').replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').trim();
+    let out = '', lost = 0;
+    Array.from(String(s)).forEach((ch) => {
+        let x = LIKE[ch] || ch;
+        try { x = x.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* as it is */ }
+        if (/[^\x20-\x7e]/.test(x)) { if (/\S/.test(x)) lost++; x = ' '; }
+        out += x;
+    });
+    out = out.replace(/\?{2,}/g, (x) => { lost += x.length; return ' '; }).replace(/\s+/g, ' ').trim();
+    return lost > (out.match(/[A-Za-z0-9]/g) || []).length ? CC_TEXT : out;
 }
 
 /** A message's name as the bar has room for it (P.message.room at 0.6 of its size, the layer's letters): whole, else its first words and dots. */
@@ -229,7 +246,7 @@ function accLight(run, bars) {
 }
 
 function build(input) {
-    const get = input.get, t = input.t, sc = input.sc, pal = palette(get);
+    const get = input.get, t = input.t, sc = input.sc, pal = palette(get), u = Un.resolve(get, input.car);
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) *
         (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
     const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 4, 0, 24) / 255;
@@ -402,23 +419,23 @@ function build(input) {
     TX.unit2 = { text: mph ? 'mph' : '', color: unit };
     TX.off = { text: hasRpm && input.rpm < 1 && !tri && !doorView ? 'OFF' : '', color: label };      // the triangle takes OFF's place
     // left: tyres (pressure over temperature per corner; amber well under the car's own target) or two readouts
-    TX.tyreBar = { text: tyres ? 'bar' : '', color: label };
-    TX.tyreDeg = { text: tyres ? '\u00b0C' : '', color: label };
+    TX.tyreBar = { text: tyres ? u.names.press : '', color: label };
+    TX.tyreDeg = { text: tyres ? u.names.temp : '', color: label };
     const tp = t.tyreP || {}, tt = t.tyreT || {}, tg = t.tyreTarget || {};
     D.CORNERS.forEach((c) => {
-        const pv = Fm.bar(tp[c]), low = num(tp[c]) && num(tg[c]) && tp[c] < tg[c] - 0.3;
+        const pv = Un.press(tp[c], u), low = num(tp[c]) && num(tg[c]) && tp[c] < tg[c] - 0.3;
         TX['p' + c] = { text: tyres ? pv : '', color: low ? accent : valueCol(pv) };
-        const tv = Fm.temp(tt[c]);
+        const tv = Un.temp(tt[c], u);
         TX['t' + c] = { text: tyres ? tv : '', color: tv === Fm.DASH ? dim : rgba(pal.value, bright * 0.86) };
         // with LIM ASSIST's window open between them, the two columns stand a little further apart
         const col = TY.cols[D.CORNERS.indexOf(c) % 2];
         X_['p' + c] = X_['t' + c] = col + (lim ? (col < TY.divider[0] + (TY.divider[1] - TY.divider[0]) / 2 ? -TY.limShift : TY.limShift) : 0);
     });
     [get('leftTop') || 'oil', get('leftBottom') || 'coolant'].forEach((id, i) => {
-        const rd = readout(id), p = 'l' + (i + 1), v = rd.value(t);
+        const rd = readout(id), p = 'l' + (i + 1), v = rd.value(t, u);
         TX[p + 'Label'] = { text: engine ? rd.label : '', color: label };
         TX[p + 'Value'] = { text: engine ? v : '', color: valueCol(v) };
-        TX[p + 'Unit'] = { text: engine ? rd.unit : '', color: unit };
+        TX[p + 'Unit'] = { text: engine ? rd.unit(u) : '', color: unit };
         X_[p + 'Unit'] = Math.round(EN.x + F.width(F.num, v, EN.valueCap, 0) + 8);
     });
     // right: the odometer, then the BC page (or two readouts with the BC off)
@@ -429,10 +446,10 @@ function build(input) {
     X_.odoValue = Math.round(BCP.odo.x + F.width(F.lbl, 'TOTAL', 13, 1.5) + 11);
     X_.odoUnit = Math.round(X_.odoValue + F.width(F.num, odo, 22, 0) + 7);
     const bcRows = (ids) => ids.forEach((id, i) => {
-        const rd = readout(id), p = 'r' + (i + 1), v = rd.value(t);
+        const rd = readout(id), p = 'r' + (i + 1), v = rd.value(t, u);
         TX[p + 'Label'] = { text: rd.short || '', color: label };
         TX[p + 'Value'] = { text: v, color: valueCol(v) };
-        TX[p + 'Unit'] = { text: rd.unit, color: unit };
+        TX[p + 'Unit'] = { text: rd.unit(u), color: unit };
         X_[p + 'Unit'] = Math.round(BCP.valueX + F.width(F.num, v, BCP.valueCap, 0) + 8);
     });
     if (bcMode === 'mtrack' && input.bc && input.bc.page && PAGES[input.bc.page]) {
@@ -451,7 +468,7 @@ function build(input) {
     const gear = t.stage === 'D' ? (t.program || 'D') : t.stage;
     const trans = { D: 'DRIVE', S: 'SPORT', M: 'MANUAL', P: 'PARK', R: 'REVERSE', N: 'NEUTRAL' };
     const rows = [mode === 'sportplus' ? 'SPORT PLUS' : mode === 'comfortplus' ? 'COMFORT PLUS' : M.LABEL[mode] || '--',
-        trans[gear] || '--', num(t.oil) ? Fm.temp(t.oil) + ' °C' : '--', num(t.fuelL) ? Fm.int(t.fuelL) + ' L' : '--'];
+        trans[gear] || '--', num(t.oil) ? Un.temp(t.oil, u) + ' ' + u.names.temp : '--', num(t.fuelL) ? Fm.int(t.fuelL) + ' L' : '--'];
     const levels = [level, gear === 'D' ? 1 : gear === 'S' ? 2 : gear === 'M' ? 3 : 0,
         oilV < 0 ? 0 : 1 + Math.round(2 * oilV), fuelV < 0 ? 0 : 1 + Math.round(fuelV)];
     if (ms) {
@@ -474,14 +491,14 @@ function build(input) {
     if (overview) BC_TEXTS.forEach((s) => { TX[s.name].text = ''; });
     // the bottom row
     const stripCol = rgba(pal.value, bright * 0.92);
-    const rangeV = num(t.rangeKm) ? Fm.int(t.rangeKm) : Fm.DASH, tempV = Fm.outside(t.outside);
+    const rangeV = num(t.rangeKm) ? Fm.int(t.rangeKm) : Fm.DASH, tempV = Un.outside(t.outside, u);
     TX.range = { text: rangeV, color: stripCol };
     TX.rangeUnit = { text: 'km', color: unit };
     TX.clock = { text: Fm.clock(t.clock, get('clock24') !== false), color: stripCol };
     TX.period = { text: get('clock24') === false && t.clock && num(t.clock.h) && num(t.clock.m) ? (t.clock.h < 12 ? 'am' : 'pm') : '', color: unit };
     X_.period = Math.round(ST.clockX + F.width(F.lbl, TX.clock.text, ST.cap, 0) + 5);
     TX.temp = { text: tempV, color: stripCol };
-    TX.tempUnit = { text: '\u00b0C', color: unit };
+    TX.tempUnit = { text: u.names.temp, color: unit };
     X_.rangeUnit = Math.round(ST.rangeX + F.width(F.lbl, rangeV, ST.cap, 0) + 6);
     X_.tempUnit = Math.round(ST.tempX + F.width(F.lbl, tempV, ST.cap, 0) + 6);
     show.strip = strip;
@@ -490,4 +507,4 @@ function build(input) {
     return { uniforms: U, texts: TX, show, bright };
 }
 
-module.exports = { EFFECTS, TEXTS, TEXT, STRIP_TEXTS: STRIP_TEXTS.map((t) => t.name), build, motion, cells, gearGlyphs, textRect, palette, STACK };
+module.exports = { EFFECTS, TEXTS, TEXT, STRIP_TEXTS: STRIP_TEXTS.map((t) => t.name), build, motion, cells, gearGlyphs, textRect, palette, STACK, CC_TEXT };
