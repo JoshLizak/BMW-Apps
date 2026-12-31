@@ -24,7 +24,7 @@ Object.assign(PROVEN, { ccList: 'rs', CentralLockingSystemAndPanelStatus: 's' })
 Object.assign(PROVEN, { statusNewCurrentUnitsStatusExt: 'rs' });
 // app.json "signalsToTry": not yet seen to install on a car. The build on the head unit adds each only when BMW's own
 // interface generator takes it (tools/build_app.py); "signals" itself holds only what a car installed with. None now.
-const TO_TRY = {};
+const TO_TRY = { statusSwitchDriveDynamicSport2: 'rs', basicDataSet: 's' };
 
 function jsFiles() { return fs.readdirSync(APP).filter((f) => /^(mt_.*|main)\.js$/.test(f) && !/^mt_font_/.test(f)); }
 
@@ -32,7 +32,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'markwwd_mtrack');
         assert.strictEqual(app.title, 'M Track');
-        assert.strictEqual(app.version, '0.6.7');
+        assert.strictEqual(app.version, '0.6.8');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, 'markwwd');
         assert.strictEqual(app.autostart, true);

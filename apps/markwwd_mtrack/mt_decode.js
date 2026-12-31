@@ -412,7 +412,17 @@ function dayNight(v) {
     return null;
 }
 
-module.exports = { bcSpeedUnit,
+// Read-only broadcast scalings corroborated by idv7lol vehicle.js/signals.js.
+function boostBar(v) {
+    const raw = v && v.displayBoostPressure;
+    return num(raw) && raw >= 0 && raw < 255 && Math.floor(raw) === raw ? raw * 0.01 : null;
+}
+function transOilC(v) {
+    const raw = v && v.valueTemperatureTransmissionOil;
+    const c = num(raw) && raw >= 0 && raw < 255 && Math.floor(raw) === raw ? raw - 48 : null;
+    return c !== null && c >= -48 && c <= 180 ? c : null;
+}
+module.exports = { bcSpeedUnit, boostBar, transOilC,
     rpm, speed, engineTemps, gearbox, gearSelection, program, programRaw, rawOf, driveMode, driveModeRaw, engineType, tank, ambient,
     CORNERS, PSI_PER_BAR, tyreUnit, tyreBar, tyrePressures, carUnits, tyreDegrees, tyreTemps, anyCorner,
     MPG_US, MPG_UK, consUnit, toL100, bcAverage, bcTravel, clock, stalk, STALK_BC, bcSelection, ccEntries, ccCount, dayNight, MODE_NAMES,

@@ -46,15 +46,16 @@ const COL = {
     card0: '#14161b', card1: '#0c0d11', edge: '#23262e', accent: '#f0a024', accentHi: '#ffc56b', red: '#ff3b30', green: '#4cd38a',
     pill: '#1d2027', pillOn: '#3a2a10',
 };
-const RAIL = { x: 16, y: 52, w: 244, h: 44, gap: 4 };
+const RAIL = { x: 16, y: 52, w: 244, h: 40, gap: 4 };
 const CX = 284, CR = 1584;
 /** Characters a line of the Car signals lists has room for (14 px, in capitals too). */
 const CH = 180;
 const TABS = [
-    ['home', 'Home'], ['preview', 'Theme preview'], ['look', 'Appearance'], ['rpm', 'RPM'], ['shift', 'Shift lights'],
+    ['home', 'Home'], ['preview', 'Theme preview'], ['look', 'Appearance'], ['vehicle', 'Vehicle display'], ['rpm', 'RPM'], ['shift', 'Shift lights'],
     ['bc', 'BC and units'], ['modes', 'Driving modes'], ['diag', 'Diagnostics'], ['about', 'About'],
 ];
-const LOOK_KEYS = ['palette', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'revFill', 'frameRate', 'revFeel', 'scaleLabels', 'modeTag', 'speed2', 'speedCal', 'strip', 'gearWindowX', 'carBadge', 'badgeWindowX', 'badgeWindowY', 'carHold', 'carSign', 'limSymbol', 'accLook', 'carLim', 'clock24', 'tankLitres'];
+const LOOK_KEYS = ['palette', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'revFill', 'frameRate', 'revFeel', 'scaleLabels', 'modeTag', 'speed2', 'speedCal', 'strip', 'gearWindowX', 'carHold', 'carSign', 'limSymbol', 'accLook', 'carLim', 'clock24', 'tankLitres'];
+const VEHICLE_KEYS = ['carBadge', 'badgeWindowX', 'badgeWindowWidth', 'badgeWindowY', 'rightOverview'];
 const RPM_KEYS = ['engineProfile', 'rpmMax', 'redline', 'warnBand', 'coldEngine', 'coldLimit', 'coldWarmC'];
 const SHIFT_KEYS = ['shiftLights', 'shiftStart', 'shiftPoint', 'shiftFlash', 'gearFlash', 'shiftStyle', 'shiftLead'];
 const BC_KEYS = ['bcMode', 'bcPeekSec', 'bcPage_setup', 'bcPage_trip', 'bcPage_range', 'bcPage_dist', 'bcPage_temps', 'leftBlock', 'leftTop', 'leftBottom', 'rightTop', 'rightBottom',
@@ -502,6 +503,10 @@ class Page {
     lookTab(cv, bottom) {
         this.title(cv, CX, 74, 'Appearance');
         this.rows(cv, LOOK_KEYS, CX, 88, (CR - CX - 16) / 2, 2, bottom);
+    }
+    vehicleTab(cv, bottom) {
+        this.title(cv, CX, 74, 'Vehicle display');
+        this.rows(cv, VEHICLE_KEYS, CX, 88, (CR - CX - 16) / 2, 2, bottom);
     }
     rpmTab(cv, bottom, st) {
         this.title(cv, CX, 74, 'RPM scale');

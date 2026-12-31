@@ -110,7 +110,7 @@ ${centre ? '' : `    vec2 zc = vec2(${f((left ? ZL : ZR).cx)}, ${f((left ? ZL : 
             }
         }
     }
-` : ''}${right ? `    if (u_setup.x >= 0.0 && p.x > ${f(SU.x - SU.pitch)} && p.y > ${f(SU.top)} && p.y < ${f(SU.top + 4 * SU.rowH)}) {
+` : ''}${right ? `    if (u_setup.x >= 0.0 && u_mSetup < 1.5 && p.x > ${f(SU.x - SU.pitch)} && p.y > ${f(SU.top)} && p.y < ${f(SU.top + 4 * SU.rowH)}) {
         vec2 q = p - vec2(${f(SU.x)}, ${f(SU.top)});
         float row = floor(q.y / ${f(SU.rowH)});
         float y = mod(q.y, ${f(SU.rowH)}) - ${f(SU.barY)};

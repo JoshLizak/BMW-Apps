@@ -339,6 +339,8 @@ class Engine extends EventEmitter {
                 if (num(r) && !this.demo) { this.lead.feed(r, now, 0); this.glide.feed(r, now); }      // (the demo has revs of its own)
                 break;
             }
+            case 'statusSwitchDriveDynamicSport2': t.set('boostBar', D.boostBar(v)); break;
+            case 'basicDataSet': t.set('transOilC', D.transOilC(v)); break;
             case 'statusEngineTemperature': { const x = D.engineTemps(v); t.set('coolant', x.coolant); t.set('oil', x.oil); break; }
             // The selector letter BMW shows (P R N D) is statusGearboxDrive's stage. DataPowerTrain2 is the engaged gear:
             // at a standstill in D (Auto Hold, the gearbox's neutral at a stop) it reads N, and it used to overwrite D
@@ -942,6 +944,13 @@ class Engine extends EventEmitter {
             if (this.sig.up(Sg.KI_IFACE)) { this.kiUp = true; if (this.kiUpAt === null) this.kiUpAt = now; } else if (this.kiUp) this.kiGoneAt = now;
             this._providers(now);
             this._pollMoving(now);
+            // Optional sport-display getter only when the performance page is visible and engine runs.
+            if (this.get('rightOverview') === 'performance' && this.decision.show && this.pages.current() === 'setup' &&
+                num(this.tele.get('rpm')) && this.tele.get('rpm') > 400 &&
+                (!num(this.boostPollAt) || now < this.boostPollAt || now - this.boostPollAt >= 1000)) {
+                this.boostPollAt = now;
+                if (this.tele.validAt('boostBar') === null || now - this.tele.validAt('boostBar') >= 1000) this.sig.poll('boostBar', now);
+            }
             // the tyres, while the tyre block is chosen (the car is not known to notify them)
             if ((this.get('leftBlock') || 'tyres') === 'tyres' && now - this.tyrePollAt >= T.tyrePollMs) {
                 this.tyrePollAt = now;
@@ -1027,6 +1036,11 @@ class Engine extends EventEmitter {
         }
         // the tyres, where they are read: over when no read has brought them for a while
         Object.keys(this.tyreRead).forEach((k) => { if (now - this.tele.validAt(k) > T.tyreStaleMs) t[k] = null; });
+        // The optional readings never hold through invalid or stale samples.
+        [['boostBar', 3000], ['transOilC', 30000]].forEach((pair) => {
+            const at = this.tele.validAt(pair[0]);
+            if (at === null || now < at || now - at > pair[1]) t[pair[0]] = null;
+        });
         return t;
     }
 

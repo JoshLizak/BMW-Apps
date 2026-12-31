@@ -238,7 +238,7 @@ function draw(cv, x0, y0, k, m) {
         }
         if (view.show.acc) cruise(cv, P, k, view.uniforms.acc);
         const levels = view.uniforms.bg.u_setup;
-        if (levels[0] >= 0) levels.forEach((v, i) => {
+        if (levels[0] >= 0 && view.uniforms.bg.u_mSetup[0] < 1.5) levels.forEach((v, i) => {
             for (let j = 0; j < (i === 3 ? 2 : 3); j++) {
                 const SU = C.PANELS.setup, x = SU.x - 4 + SU.pitch * j, y = SU.top + SU.barY + SU.rowH * i;
                 const color = j + 1 === v ? (i < 2 ? '#ff4040' : '#ffffff') : hex(pal.silver, v ? 0.88 : 0.25);

@@ -2,7 +2,7 @@
   "id": "markwwd_mtrack",
   "title": "M Track",
   "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with configurable mph or km/h and optional second speed, tyre pressures, fuel and oil dials, shift lights and a BC panel, per driving mode. By markwwd.",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "vendor": "markwwd",
   "loggingId": "OAMT",
   "autostart": true,
@@ -75,7 +75,15 @@
       "_optional": "an open door in the message bar"
     }
   },
-  "signalsToTry": {},
+  "signalsToTry": {
+    "de.bmw.infotainment.drivingexcitement.FES": {
+      "statusSwitchDriveDynamicSport2": "rs"
+    },
+    "de.bmw.infrastructure.analytics.BasicDataSet": {
+      "_optional": "Transmission oil temperature",
+      "basicDataSet": "s"
+    }
+  },
   "screens": [
     {
       "name": "MAIN",
@@ -574,6 +582,21 @@
         886,
         906,
         926
+      ]
+    },
+    {
+      "key": "badgeWindowWidth",
+      "label": "Badge window width (px)",
+      "type": "number",
+      "default": 248,
+      "steps": [
+        144,
+        176,
+        200,
+        224,
+        248,
+        272,
+        288
       ]
     },
     {
@@ -1178,6 +1201,22 @@
         [
           "none",
           "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "rightOverview",
+      "label": "Right overview layout",
+      "type": "choice",
+      "default": "performance",
+      "options": [
+        [
+          "performance",
+          "Oil, transmission temp, boost"
+        ],
+        [
+          "original",
+          "Original drive overview"
         ]
       ]
     },

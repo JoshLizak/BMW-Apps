@@ -77,4 +77,5 @@ function assistantSet(raw, source, target) {
     if (!num(raw) || raw <= 0 || !source) return '';
     return F.int(speedValue(raw * (source === 'mph' ? KM_PER_MILE : 1), target));
 }
-module.exports = { NAMES, resolve, press, temp, outside, cons, say, speedUnits, speedName, speedValue, speedText, assistantSource, assistantSet };
+function distanceText(km, unit) { return F.int(num(km) && km >= 0 ? km / (unit === 'mi' ? KM_PER_MILE : 1) : null); }
+module.exports = { distanceText, NAMES, resolve, press, temp, outside, cons, say, speedUnits, speedName, speedValue, speedText, assistantSource, assistantSet };

@@ -466,7 +466,7 @@ module.exports = {
         const app = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'apps', 'markwwd_mtrack', 'app.json'), 'utf8'));
         const defaults = {};
         app.settings.forEach((x) => { defaults[x.key] = x.default; });
-        assert.deepStrictEqual(build(T0, defaults).uniforms.bg.u_badgeWin, [bw.x, bw.y, bw.w, bw.h], 'app.json defaults = C.CAR.badgeWindow');
+        assert.deepStrictEqual(build(T0, defaults).uniforms.bg.u_badgeWin, [bw.x - (defaults.badgeWindowWidth - bw.w) / 2, bw.y, defaults.badgeWindowWidth, bw.h], 'wider default stays centered');
         ['badgeWindowX', 'badgeWindowY'].forEach((k) => {
             const it = app.settings.filter((x) => x.key === k)[0];
             assert.ok(it.steps.indexOf(it.default) >= 0, k + ': the default is one of the steps');

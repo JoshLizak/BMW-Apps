@@ -33,7 +33,8 @@ const SUBSCRIPTIONS = [
     ['de.bmw.infotainment.vehicle.Vehicle2', '1', ['statusCarSpeed2', 'statusVehiclePartType']],
     ['de.bmw.infotainment.vehicle.CDS', '1', ['statusEngineSpeed2', 'statusEngineTemperature']],
     ['de.bmw.infrastructure.VehicleInformation', '1', ['statusGearboxDrive', 'DataPowerTrain2']],
-    ['de.bmw.infotainment.drivingexcitement.FES', '1', ['statusFESVehicleDynamicSwitchHMI']],
+    ['de.bmw.infotainment.drivingexcitement.FES', '1', ['statusFESVehicleDynamicSwitchHMI', 'statusSwitchDriveDynamicSport2']],
+    ['de.bmw.infrastructure.analytics.BasicDataSet', '1', ['basicDataSet']],
     [CC_IFACE, '1', ['basicList']],
     [KI_IFACE, '1', ['newCCMessage', 'ccList']],
     ['de.bmw.infotainment.KombiIF', '1', ['statusRangeTankStatus', 'statusBordcomputerAverage', 'statusBordcomputerTravelData', 'statusShowTimeDate', 'statusKombiSelection']],
@@ -51,6 +52,7 @@ const SUBSCRIPTIONS = [
 const POLL = {
     speed: ['de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2'],
     rpm: ['de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2'],
+    boostBar: ['de.bmw.infotainment.drivingexcitement.FES', 'statusSwitchDriveDynamicSport2'],
     tyreP: ['de.bmw.infotainment.vehicle.TPMS', 'statusTyrePressure'],
     tyreT: ['de.bmw.infotainment.vehicle.TPMS', 'statusTyreTemperature'],
     tyreTarget: ['de.bmw.infotainment.vehicle.TPMS', 'statusTargetTyrePressure'],
@@ -124,6 +126,7 @@ class Signals {
         const p = POLL[key];
         const sub = p && this.subs[p[0]];
         if (!sub || !sub.proxy || typeof sub.proxy.getValue !== 'function') return;
+        if (key === 'boostBar' && !this._inConfig(p[0], [p[1]]).length) return;
         // (one the car never answers must not end the reading: given up after readMs, and an answer after that is too old)
         if (this.inFlight[key] && now - this.inFlight[key].at < C.TIMING.readMs) return;
         const f = this.fails[key];

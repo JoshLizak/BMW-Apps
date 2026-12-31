@@ -248,6 +248,7 @@ function accLight(run, bars) {
 function build(input) {
     const get = input.get, t = input.t, sc = input.sc, pal = palette(get), u = Un.resolve(get, input.car);
     const su = Un.speedUnits(get, input.car), primaryName = Un.speedName(su.primary);
+    u.distance = su.primary === 'mph' ? 'mi' : 'km';
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) *
         (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
     const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 4, 0, 24) / 255;
@@ -275,6 +276,9 @@ function build(input) {
 
     // background: black, BMW's gear letter open, the side blocks' hairlines and the tyre symbol
     const bw = C.CAR.badgeWindow;
+    const badgeWidth = num(get('badgeWindowWidth')) ? clamp(get('badgeWindowWidth'), bw.w, 288) : bw.w;
+    // Preserve the center of the existing X coordinate (formerly the 144px left edge).
+    const badgeX = (num(get('badgeWindowX')) ? get('badgeWindowX') : bw.x) - (badgeWidth - bw.w) / 2;
     const gw = C.CAR.gearWindow, gx = num(get('gearWindowX')) && get('gearWindowX') > 0 ? get('gearWindowX') : gw.x;
     const strip = get('strip') !== 'bmw';
     const r = BCP.rule;
@@ -306,8 +310,8 @@ function build(input) {
     U.bg = {
         u_rect: [0, 0, C.PANEL.w, C.PANEL.h], u_bright: [bright], u_base: [black, black, black * 1.15],
         u_line: pal.silver, u_gearWin: dwin(strip, { x: gx, y: gw.y, w: gw.w, h: gw.h }), u_strip: [strip ? 1 : 0],
-        u_badgeWin: dwin(get('carBadge') !== false, { x: num(get('badgeWindowX')) ? get('badgeWindowX') : bw.x,
-            y: num(get('badgeWindowY')) ? get('badgeWindowY') : bw.y, w: bw.w, h: bw.h }),
+        u_badgeWin: dwin(get('carBadge') !== false, { x: badgeX,
+            y: num(get('badgeWindowY')) ? get('badgeWindowY') : bw.y, w: badgeWidth, h: bw.h }),
         u_holdWin: dwin(get('carHold') !== false, hw),
         // BMW's red (P) parking-brake light is a warning light: its window is always open
         u_parkWin: dwin(true, pw),
@@ -482,19 +486,28 @@ function build(input) {
             levels[i] = rows[i] === '--' ? 0 : setting;
         });
     }
-    U.bg.u_mSetup = [ms ? 1 : 0];
+    const performance = !ms && get('rightOverview') === 'performance';
+    if (performance) {
+        // Text-only readouts prevent the old fuel and drive-mode icons/bars from being mistaken for these values.
+        rows[0] = 'OIL ' + Un.temp(t.oil, u) + ' ' + u.names.temp;
+        rows[1] = 'TRANS ' + Un.temp(t.transOilC, u) + ' ' + u.names.temp;
+        rows[2] = 'BOOST ' + (num(t.boostBar) ? Fm.dec1(t.boostBar * D.PSI_PER_BAR) : '--') + ' psi';
+        rows[3] = '';
+        levels.fill(0);
+    }
+    U.bg.u_mSetup = [performance ? 2 : ms ? 1 : 0];
     U.bg.u_setup = overview ? levels : [-1, 0, 0, 0];
     U.bg.u_wheels = D.CORNERS.map((c) => !num(tp[c]) || !num(tg[c]) ? 0 : tp[c] < tg[c] - 0.3 ? -1 : 1);
     SETUP_TEXTS.forEach((s, i) => {
         // a long name (SPORT INDIVIDUAL in the top line) is drawn a little smaller, on the same baseline
-        TX[s.name] = { text: overview ? rows[i] : '', color: !ms && i === 3 && lowFuel ? accent : valueCol(rows[i]), scale: overview ? setupScale(i, rows[i]) : 1 };
+        TX[s.name] = { text: overview ? rows[i] : '', color: !performance && !ms && i === 3 && lowFuel ? accent : performance && rows[i].indexOf('--') >= 0 ? dim : valueCol(rows[i]), scale: overview ? setupScale(i, rows[i]) : 1 };
     });
     if (overview) BC_TEXTS.forEach((s) => { TX[s.name].text = ''; });
     // the bottom row
     const stripCol = rgba(pal.value, bright * 0.92);
-    const rangeV = num(t.rangeKm) ? Fm.int(t.rangeKm) : Fm.DASH, tempV = Un.outside(t.outside, u);
+    const rangeV = Un.distanceText(t.rangeKm, u.distance), tempV = Un.outside(t.outside, u);
     TX.range = { text: rangeV, color: stripCol };
-    TX.rangeUnit = { text: 'km', color: unit };
+    TX.rangeUnit = { text: u.distance, color: unit };
     TX.clock = { text: Fm.clock(t.clock, get('clock24') !== false), color: stripCol };
     TX.period = { text: get('clock24') === false && t.clock && num(t.clock.h) && num(t.clock.m) ? (t.clock.h < 12 ? 'am' : 'pm') : '', color: unit };
     X_.period = Math.round(ST.clockX + F.width(F.lbl, TX.clock.text, ST.cap, 0) + 5);

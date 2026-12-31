@@ -15,7 +15,7 @@ const READOUTS = {
     oil: { short: 'OIL', label: 'OIL', unit: temp, value: (t, u) => Un.temp(t.oil, u) },
     coolant: { short: 'COOL', label: 'COOLANT', unit: temp, value: (t, u) => Un.temp(t.coolant, u) },
     outside: { short: 'OUT', label: 'OUTSIDE', unit: temp, value: (t, u) => Un.outside(t.outside, u) },
-    range: { short: 'RNG', label: 'RANGE', unit: is('km'), value: (t) => F.int(t.rangeKm) },
+    range: { short: 'RNG', label: 'RANGE', unit: (u) => u.distance || 'km', value: (t, u) => Un.distanceText(t.rangeKm, u.distance) },
     fuelL: { short: 'FUEL', label: 'FUEL', unit: is('L'), value: (t) => F.int(t.fuelL) },
     consumption: { short: 'AVG', label: 'AVG CONSUMPTION', unit: (u) => u.names.cons, value: (t, u) => Un.cons(t.consumption, u) },
     avgSpeed: { short: 'AVG', label: 'AVG SPEED', unit: is('km/h'), value: (t) => F.int(t.avgSpeed) },
