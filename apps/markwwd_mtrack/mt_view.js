@@ -247,6 +247,7 @@ function accLight(run, bars) {
 
 function build(input) {
     const get = input.get, t = input.t, sc = input.sc, pal = palette(get), u = Un.resolve(get, input.car);
+    const su = Un.speedUnits(get, input.car), primaryName = Un.speedName(su.primary);
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) *
         (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
     const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 4, 0, 24) / 255;
@@ -261,7 +262,7 @@ function build(input) {
     const acc = input.acc && input.acc.state > 0 ? input.acc : null;
     const tyres = !acc && (get('leftBlock') || 'tyres') === 'tyres', engine = !acc && !tyres;
     // the recognized speed limit as a figure to show, when M Track knows it; signOn: not in the dark part of a warning's flash
-    const sign = input.sign || {}, ownLimit = num(sign.limit) && sign.limit >= 5 && sign.limit <= 160 ? Math.round(sign.limit) : 0;
+    const sign = su.primary === 'mph' || (input.car && input.car.speed === 'mph') ? {} : input.sign || {}, ownLimit = num(sign.limit) && sign.limit >= 5 && sign.limit <= 160 ? Math.round(sign.limit) : 0;
     const signOn = ownLimit && !sign.off, signSize = num(sign.size) ? sign.size : 1;
     // an open door (setting doorView): 2 BMW's own picture and bar through its windows (CAR.doorWindow), 3 the picture with
     // M Track's notice in place of BMW's bar: M Track's gear, speed and mode make room, the speed stands small above.
@@ -339,7 +340,7 @@ function build(input) {
         const sm = cells(gg.small, CE.stage.cap, CE.gear.baseline - CE.gear.cap + CE.stage.cap, big.x0 - 14, 'right');
         cellList.push(sm.cells[0] || null);
     } else cellList.push(null);
-    const spd = Fm.speed(t.speed, get('speedCal'));
+    const spd = Un.speedText(t.speed, su.primary, get('speedCal'));
     const sp = cells(spd, CE.speed.cap, CE.speed.baseline, CE.speed.x, 'center');
     cellList = cellList.concat(sp.cells.slice(0, 3));
     while (cellList.length < 6) cellList.push(null);
@@ -401,22 +402,22 @@ function build(input) {
     U.bg.u_msg = [style, notice || msgText ? (im.doors || 0) : 0, tri, signOn ? 1 : 0];
     U.bg.u_sign = signOn ? [signSize, sign.glow || 0] : [0, 0];
     show.centre = !doorView;
-    const DS = P.doorSpeed, dsText = doorView ? Fm.speed(t.speed, get('speedCal')) : '';
-    const dsW = F.width(F.num, dsText, DS.cap, 0), duW = F.width(F.lbl, 'km/h', DS.unitCap, 0.5);
+    const DS = P.doorSpeed, dsText = doorView ? spd : '';
+    const dsW = F.width(F.num, dsText, DS.cap, 0), duW = F.width(F.lbl, primaryName, DS.unitCap, 0.5);
     TX.doorSpeed = { text: dsText, color: value };
-    TX.doorUnit = { text: doorView ? 'km/h' : '', color: unit };
+    TX.doorUnit = { text: doorView ? primaryName : '', color: unit };
     X_.doorSpeed = Math.round(DS.x - (dsW + DS.gap + duW) / 2);
     X_.doorUnit = Math.round(X_.doorSpeed + dsW + DS.gap);
     TX.limit = { text: signOn ? String(ownLimit) : '', color: [0.07, 0.07, 0.08, 1], scale: ownLimit >= 100 ? P.limit.cap3 / P.limit.cap : 1, mid: true, grow: signOn ? Math.max(0.02, signSize) : 1 };
     // the set speed under the symbol, in its colour: the limiter's or the cruise control's
-    TX.limSet = { text: show.lim && num(sym.set) && sym.set > 0 ? String(sym.set) : '', color: rgba(sym.green ? P.lim.active : P.lim.standby, bright) };
+    TX.limSet = { text: show.lim ? Un.assistantSet(sym.set, input.demo ? 'kmh' : Un.assistantSource(get, input.car), su.primary) : '', color: rgba(sym.green ? P.lim.active : P.lim.standby, bright) };
     TX.mode = { text: get('modeTag') === false || msgText || doorStyle ? '' : (ms && ms.track ? 'TRACK' : M.LABEL[input.mode] || ''), color: value };
     TX.scaleUnit = { text: '1/min x1000', color: label };
     TX.demo = { text: input.demo ? 'DEMO' : '', color: accent };
-    TX.unit = { text: doorView ? '' : 'km/h', color: unit };
-    const mph = get('speed2') === 'mph' && !doorStyle;      // (the bar under an open door's gear and speed stands on its line)
-    TX.speed2 = { text: mph ? Fm.speed(num(t.speed) ? t.speed / 1.609344 : null, get('speedCal')) : '', color: value };
-    TX.unit2 = { text: mph ? 'mph' : '', color: unit };
+    TX.unit = { text: doorView ? '' : primaryName, color: unit };
+    const secondary = su.secondary && !doorStyle;
+    TX.speed2 = { text: secondary ? Un.speedText(t.speed, su.secondary, get('speedCal')) : '', color: value };
+    TX.unit2 = { text: secondary ? Un.speedName(su.secondary) : '', color: unit };
     TX.off = { text: hasRpm && input.rpm < 1 && !tri && !doorView ? 'OFF' : '', color: label };      // the triangle takes OFF's place
     // left: tyres (pressure over temperature per corner; amber well under the car's own target) or two readouts
     TX.tyreBar = { text: tyres ? u.names.press : '', color: label };

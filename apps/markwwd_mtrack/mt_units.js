@@ -53,4 +53,28 @@ function say(car, known) {
         .filter((s) => !known || s !== '-').join(', ');
 }
 
-module.exports = { NAMES, resolve, press, temp, outside, cons, say };
+// Speed telemetry is always in km/h. Only presentation changes.
+const KM_PER_MILE = 1.609344;
+function speedUnits(get, car) {
+    const chosen = get('speedPrimary');
+    const primary = chosen === 'mph' || (chosen === 'car' && car && car.speed === 'mph') ? 'mph' : 'kmh';
+    const second = get('speed2');
+    const secondary = second === 'other' ? (primary === 'mph' ? 'kmh' : 'mph')
+        : second === 'mph' || second === 'kmh' ? second : null;
+    return { primary, secondary: secondary === primary ? null : secondary };
+}
+function speedName(unit) { return unit === 'mph' ? 'mph' : 'km/h'; }
+function speedValue(kmh, unit) { return num(kmh) ? kmh / (unit === 'mph' ? KM_PER_MILE : 1) : null; }
+function speedText(kmh, unit, calPct) { return F.speed(speedValue(kmh, unit), calPct); }
+// No assumption about the US cruise signal: use BMW's own display unless the source
+// units have been explicitly verified. Keep the original metric behaviour otherwise.
+function assistantSource(get, car) {
+    const choice = get('assistSpeedSource');
+    if (choice === 'mph' || choice === 'kmh') return choice;
+    return speedUnits(get, car).primary === 'mph' || (car && car.speed === 'mph') ? null : 'kmh';
+}
+function assistantSet(raw, source, target) {
+    if (!num(raw) || raw <= 0 || !source) return '';
+    return F.int(speedValue(raw * (source === 'mph' ? KM_PER_MILE : 1), target));
+}
+module.exports = { NAMES, resolve, press, temp, outside, cons, say, speedUnits, speedName, speedValue, speedText, assistantSource, assistantSet };

@@ -400,7 +400,7 @@ class Engine extends EventEmitter {
             case 'statusBordcomputerAverage': {
                 const x = D.bcAverage(v);
                 t.set('consumption', x.consumption); t.set('avgSpeed', x.avgSpeed);
-                this._units({ cons: D.consUnit(v && v.statusUnitOfMeasurementConsumptionBC) }, now);
+                this._units({ cons: D.consUnit(v && v.statusUnitOfMeasurementConsumptionBC), speed: D.bcSpeedUnit(v && v.statusUnitOfMeasurementSpeedBC) }, now);
                 break;
             }
             case 'statusBordcomputerTravelData': { const x = D.bcTravel(v); t.set('tripKm', x.tripKm); t.set('tripMin', x.tripMin); break; }
@@ -516,7 +516,7 @@ class Engine extends EventEmitter {
         this.tele.set('tyreT', D.anyCorner(x) ? x : null);
     }
     /** The car's units for what the cluster shows: its own word, else what its tyres come in. */
-    _carUnits() { const c = this.carUnits; return { press: c.press || this.tyreUnit, temp: c.temp || this.tyreDeg, cons: c.cons }; }
+    _carUnits() { const c = this.carUnits; return { press: c.press || this.tyreUnit, temp: c.temp || this.tyreDeg, cons: c.cons, speed: c.speed }; }
 
     /**
      * Since when the messages' provider (KombiInterface_2) can answer: when it was first there. It may come up well after
@@ -687,6 +687,7 @@ class Engine extends EventEmitter {
      */
     _limit(now) {
         if (this.get('carSign') === false) return null;
+        if (Un.speedUnits(this.get, this._carUnits()).primary === 'mph' || this._carUnits().speed === 'mph') return null;
         if (this.demo) return { limit: [50, 90, 120][Math.floor(Math.max(0, now - this.demo.start) / 6000) % 3], off: false };
         const r = this.probe ? this.probe.limit(now) : null;
         // after the start, until the car has said its limit: no sign rather than BMW's by the rev bracket and then M Track's at its
@@ -727,6 +728,11 @@ class Engine extends EventEmitter {
         }
         const r = this.probe ? this.probe.cruise(now) : null;
         return r && r.known && r.state ? { state: r.state, car: r.car, bars: r.bars, sym: r.sym, assist: r.assist, set: r.set } : null;
+    }
+    _assistantFallback(now) {
+        if (this.demo || this.test || Un.assistantSource(this.get, this._carUnits())) return false;
+        const lim = this.probe && this.probe.limiter(now), acc = this.probe && this.probe.cruise(now);
+        return !lim || !acc || !lim.known || !acc.known || lim.state > 0 || acc.state > 0;
     }
     /** Whether BMW warns about the car ahead (LDM_CRITICAL), or did a moment ago: its own display then, whatever the settings say. */
     _warnAhead(now) {
@@ -814,6 +820,7 @@ class Engine extends EventEmitter {
             ccActive,
             ccWaiting,
             warnAhead: this._warnAhead(now),
+            assistantFallback: this._assistantFallback(now),
             doorMoving,
             target: o.target,
             heldUntil: this.heldUntil,
@@ -1116,7 +1123,7 @@ class Engine extends EventEmitter {
         const mode = this.demo ? (t.mode || 'sport') : t.mode;
         const view = V.build({ t, sc, cold, rpm: t.rpm, shift, mode, bc: { page: this.pages.current(), index: this.pages.index(), count: this.pages.count() },
             demo: !!this.demo, night: false, get: this.get, car: this._carUnits(), message: this._message(now), sign: this._limit(now), lim: this._lim(now), acc: this._acc(now) });
-        return { view, t, sc, cold, rpm: t.rpm, shift, mode, get: this.get, speedText: require('./mt_format').speed(t.speed, this.get('speedCal')) };
+        return { view, t, sc, cold, rpm: t.rpm, shift, mode, get: this.get, speedText: Un.speedText(t.speed, Un.speedUnits(this.get, this._carUnits()).primary, this.get('speedCal')) };
     }
 
     /* ---------------- status ---------------- */

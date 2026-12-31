@@ -1,8 +1,8 @@
 {
   "id": "markwwd_mtrack",
   "title": "M Track",
-  "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with km/h and optional mph, tyre pressures, fuel and oil dials, shift lights and a BC panel, per driving mode. By markwwd.",
-  "version": "0.6.6",
+  "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with configurable mph or km/h and optional second speed, tyre pressures, fuel and oil dials, shift lights and a BC panel, per driving mode. By markwwd.",
+  "version": "0.6.7",
   "vendor": "markwwd",
   "loggingId": "OAMT",
   "autostart": true,
@@ -423,6 +423,26 @@
       "default": true
     },
     {
+      "key": "speedPrimary",
+      "label": "Primary speed unit",
+      "type": "choice",
+      "default": "kmh",
+      "options": [
+        [
+          "kmh",
+          "km/h"
+        ],
+        [
+          "mph",
+          "mph"
+        ],
+        [
+          "car",
+          "Follow car (km/h if unknown)"
+        ]
+      ]
+    },
+    {
       "key": "speed2",
       "label": "Second speed line",
       "type": "choice",
@@ -433,8 +453,36 @@
           "mph"
         ],
         [
+          "kmh",
+          "km/h"
+        ],
+        [
+          "other",
+          "Opposite to primary"
+        ],
+        [
           "off",
           "Off"
+        ]
+      ]
+    },
+    {
+      "key": "assistSpeedSource",
+      "label": "Assistant set-speed source (verify on car)",
+      "type": "choice",
+      "default": "safe",
+      "options": [
+        [
+          "safe",
+          "Factory fallback in MPH mode"
+        ],
+        [
+          "mph",
+          "Verified raw mph"
+        ],
+        [
+          "kmh",
+          "Verified raw km/h"
         ]
       ]
     },

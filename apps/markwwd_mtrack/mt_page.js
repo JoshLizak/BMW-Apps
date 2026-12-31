@@ -58,7 +58,7 @@ const LOOK_KEYS = ['palette', 'brightness', 'nightDim', 'nightLevel', 'blackLeve
 const RPM_KEYS = ['engineProfile', 'rpmMax', 'redline', 'warnBand', 'coldEngine', 'coldLimit', 'coldWarmC'];
 const SHIFT_KEYS = ['shiftLights', 'shiftStart', 'shiftPoint', 'shiftFlash', 'gearFlash', 'shiftStyle', 'shiftLead'];
 const BC_KEYS = ['bcMode', 'bcPeekSec', 'bcPage_setup', 'bcPage_trip', 'bcPage_range', 'bcPage_dist', 'bcPage_temps', 'leftBlock', 'leftTop', 'leftBottom', 'rightTop', 'rightBottom',
-    'unitPress', 'unitTemp', 'unitCons'];
+    'speedPrimary', 'assistSpeedSource', 'unitPress', 'unitTemp', 'unitCons'];
 const MODE_KEYS = ['followMode', 'modeEcoPro', 'modeComfort', 'modeComfortPlus', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback', 'fixedTheme'];
 const SAFETY_KEYS = ['enabled', 'autoStart', 'ccGuard', 'doorView', 'doorSec', 'barSec', 'speedTimeout', 'watchdog', 'preload'];
 

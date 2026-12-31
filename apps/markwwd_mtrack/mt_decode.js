@@ -233,6 +233,13 @@ function toL100(value, unit) {
     return c === 'mpgus' ? MPG_US / value : c === 'mpguk' ? MPG_UK / value : c === 'kml' ? 100 / value : value;
 }
 
+function bcSpeedUnit(v) {
+    const su = enumOf(v);
+    if (su === 2 || (typeof su === 'string' && /(^|_)MPH($|_)/.test(su))) return 'mph';
+    if (su === 1 || (typeof su === 'string' && /^(KMH|KM_H|KM_S_H)$/.test(su))) return 'kmh';
+    return null;
+}
+
 /** KombiIF.statusBordcomputerAverage: average consumption (l/100 km) and average speed (km/h), x0.1. */
 function bcAverage(v) {
     const out = { consumption: null, avgSpeed: null };
@@ -242,7 +249,7 @@ function bcAverage(v) {
     const s = v.speedAverage1BC1;
     if (num(s) && s >= 0 && s < 4095) {
         const su = enumOf(v.statusUnitOfMeasurementSpeedBC);
-        const mph = su === 2 || (typeof su === 'string' && /MPH/.test(su));
+        const mph = bcSpeedUnit(su) === 'mph';
         out.avgSpeed = s * 0.1 * (mph ? 1.609344 : 1);
     }
     return out;
@@ -405,7 +412,7 @@ function dayNight(v) {
     return null;
 }
 
-module.exports = {
+module.exports = { bcSpeedUnit,
     rpm, speed, engineTemps, gearbox, gearSelection, program, programRaw, rawOf, driveMode, driveModeRaw, engineType, tank, ambient,
     CORNERS, PSI_PER_BAR, tyreUnit, tyreBar, tyrePressures, carUnits, tyreDegrees, tyreTemps, anyCorner,
     MPG_US, MPG_UK, consUnit, toL100, bcAverage, bcTravel, clock, stalk, STALK_BC, bcSelection, ccEntries, ccCount, dayNight, MODE_NAMES,

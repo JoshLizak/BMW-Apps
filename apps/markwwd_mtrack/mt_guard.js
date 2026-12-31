@@ -29,6 +29,7 @@ const REASONS = {
     cc: 'A Check Control message: BMW\'s display has priority',
     door: 'A door is open: BMW\'s display',
     ahead: 'BMW warns about the car ahead: BMW\'s display',
+    assistantUnits: 'BMW display: assistant speed units not verified',
     ccSignal: 'Waiting for the Check Control signal',
     locked: 'The cluster is showing a warning',
     held: 'BMW is using the cluster panel',
@@ -73,6 +74,7 @@ function blocker(s, now) {
     if (s.ccActive) return 'cc';
     if (s.warnAhead) return 'ahead';
     if (s.doorMoving) return 'door';
+    if (s.assistantFallback) return 'assistantUnits';
     if (s.ccWaiting) return 'ccSignal';
     if (s.target === 'unavailable') return 'locked';
     if (s.target === 'waiting' || s.target === 'parked') return 'held';
