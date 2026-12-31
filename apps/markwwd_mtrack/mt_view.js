@@ -276,7 +276,7 @@ function build(input) {
 
     // background: black, BMW's gear letter open, the side blocks' hairlines and the tyre symbol
     const bw = C.CAR.badgeWindow;
-    const badgeWidth = num(get('badgeWindowWidth')) ? clamp(get('badgeWindowWidth'), bw.w, 288) : bw.w;
+    const badgeWidth = num(get('badgeWindowWidth')) ? clamp(get('badgeWindowWidth'), bw.w, 288) : bw.defaultW;
     // Preserve the center of the existing X coordinate (formerly the 144px left edge).
     const badgeX = (num(get('badgeWindowX')) ? get('badgeWindowX') : bw.x) - (badgeWidth - bw.w) / 2;
     const gw = C.CAR.gearWindow, gx = num(get('gearWindowX')) && get('gearWindowX') > 0 ? get('gearWindowX') : gw.x;

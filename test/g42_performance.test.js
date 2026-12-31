@@ -32,6 +32,8 @@ module.exports = {
         assert.strictEqual(w[0] + w[2] / 2, b.x + b.w / 2);
         assert.deepStrictEqual(build(Object.assign({}, settings, { carBadge: false })).uniforms.bg.u_badgeWin, [0, 0, 0, 0]);
         assert.strictEqual(build({ badgeWindowWidth: 9999 }).uniforms.bg.u_badgeWin[2], 288);
+        assert.deepStrictEqual(build({}).uniforms.bg.u_badgeWin, [814, 64, 288, 70]);
+        assert.strictEqual(require(A + 'app.json').settings.find((s) => s.key === 'badgeWindowWidth').default, 288);
     },
     'read-only signal scalings and invalid values'() {
         assert.strictEqual(D.boostBar({ displayBoostPressure: 100 }), 1);
@@ -75,5 +77,18 @@ module.exports = {
         assert.strictEqual(E._snap.call(ctx, now).transOilC, null);
         E._signal.call(ctx, fes, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: 255 });
         assert.strictEqual(E._snap.call(ctx, now).boostBar, null);
+    },
+    'fresh EGS temperature takes priority and stale or missing EGS falls back to broadcast'() {
+        let now = 1000;
+        const tele = new T(() => now), ctx = { tele, tyreRead: {} };
+        tele.set('transOilC', 55); tele.set('transDiagC', 80);
+        assert.strictEqual(E._snap.call(ctx, now).transOilC, 80);
+        assert.strictEqual(build({rightOverview: 'performance', unitTemp: 'f'}, E._snap.call(ctx, now)).texts.setup1.text, 'TRANS 176 °F');
+        now += 20001;
+        assert.strictEqual(E._snap.call(ctx, now).transOilC, 55);
+        now += 10000;
+        assert.strictEqual(E._snap.call(ctx, now).transOilC, null);
+        tele.set('transOilC', 65); tele.set('transDiagC', 90); tele.set('transDiagC', null);
+        assert.strictEqual(E._snap.call(ctx, now).transOilC, 65);
     },
 };

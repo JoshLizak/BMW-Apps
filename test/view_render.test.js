@@ -459,9 +459,9 @@ module.exports = {
         const bw = C.CAR.badgeWindow, v = build(T0);
         // panel places: the background works in panel coordinates and keeps the windows where BMW draws
         const onPanel = (u) => u;
-        assert.deepStrictEqual(onPanel(v.uniforms.bg.u_badgeWin), [bw.x, bw.y, bw.w, bw.h]);
+        assert.deepStrictEqual(onPanel(v.uniforms.bg.u_badgeWin), [bw.x - (bw.defaultW - bw.w) / 2, bw.y, bw.defaultW, bw.h]);
         assert.deepStrictEqual(build(T0, { carBadge: false }).uniforms.bg.u_badgeWin, [0, 0, 0, 0]);
-        assert.deepStrictEqual(onPanel(build(T0, { badgeWindowX: 920, badgeWindowY: 120 }).uniforms.bg.u_badgeWin).slice(0, 2), [920, 120]);
+        assert.deepStrictEqual(onPanel(build(T0, { badgeWindowX: 920, badgeWindowY: 120 }).uniforms.bg.u_badgeWin).slice(0, 2), [920 - (bw.defaultW - bw.w) / 2, 120]);
         // the car runs with every setting at its app.json default: those must be the measured place (0.2.0 shipped 900/90)
         const app = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'apps', 'markwwd_mtrack', 'app.json'), 'utf8'));
         const defaults = {};
@@ -476,7 +476,7 @@ module.exports = {
         const f = bw.fade;
         assert.ok(bw.x + f <= 912 && bw.x + bw.w - f >= 1005 && bw.y + f <= 85 && bw.y + bw.h - f >= 119, 'the whole badge open');
         assert.ok(bw.y + bw.h <= 136, 'BMW\'s map frame under the badge kept covered');
-        const win = { x: bw.x, y: bw.y, w: bw.w, h: bw.h };
+        const win = { x: bw.x - (bw.defaultW - bw.w) / 2, y: bw.y, w: bw.defaultW, h: bw.h };
         V.EFFECTS.forEach((e) => { if (e.of !== 'bg') assert.ok(!overlap(e.place, win), e.name + ' covers the car\'s badge'); });
         V.TEXTS.forEach((t) => {
             const z = Geo.zoomOf(t.zoom), k = z ? z.k : 1, top = Geo.toPanel(z, 0, t.baseline)[1] - t.cap * k;

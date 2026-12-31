@@ -254,15 +254,15 @@ def candidates(spec):
         if not isinstance(entry, dict):
             continue
         if entry.get('_methods'):
-            # Only the exact optional IAT transport; no general method permissions.
-            # mt_iat.js further restricts calls to three read-only DME identifiers.
+            # Only the exact optional temperature transport; no general method permissions.
+            # mt_iat.js further restricts calls to read-only DME and EGS identifiers.
             if (iface == 'com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu'
                     and iface not in signals and entry.get('_methods') == ['sendTasuRequest']
                     and entry.get('_broadcasts') == ['sendTasuResponse']
                     and entry.get('_instances') == 'SystemFunctionsInternalTasuInst1'
                     and set(entry).issubset({'_optional', '_methods', '_broadcasts', '_instances'})):
                 whole = copy.deepcopy(entry)
-                whole.setdefault('_optional', 'Read-only intake air temperature')
+                whole.setdefault('_optional', 'Read-only intake air and gearbox temperatures')
                 cands.append((iface, (lambda i, w: lambda s: s['signals'].__setitem__(i, copy.deepcopy(w)))(iface, whole)))
             continue
         fields = {k: v for k, v in entry.items() if not k.startswith('_') and isinstance(v, str) and v and not set(v) - set('rs')}
