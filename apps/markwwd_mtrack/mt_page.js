@@ -55,7 +55,7 @@ const TABS = [
     ['bc', 'BC and units'], ['modes', 'Driving modes'], ['diag', 'Diagnostics'], ['about', 'About'],
 ];
 const LOOK_KEYS = ['palette', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'revFill', 'frameRate', 'revFeel', 'scaleLabels', 'modeTag', 'speed2', 'speedCal', 'strip', 'gearWindowX', 'carHold', 'carSign', 'limSymbol', 'accLook', 'carLim', 'clock24', 'tankLitres'];
-const VEHICLE_KEYS = ['carBadge', 'badgeWindowX', 'badgeWindowWidth', 'badgeWindowY', 'rightOverview'];
+const VEHICLE_KEYS = ['carBadge', 'badgeWindowX', 'badgeWindowWidth', 'badgeWindowY', 'rightOverview', 'iatRead'];
 const RPM_KEYS = ['engineProfile', 'rpmMax', 'redline', 'warnBand', 'coldEngine', 'coldLimit', 'coldWarmC'];
 const SHIFT_KEYS = ['shiftLights', 'shiftStart', 'shiftPoint', 'shiftFlash', 'gearFlash', 'shiftStyle', 'shiftLead'];
 const BC_KEYS = ['bcMode', 'bcPeekSec', 'bcPage_setup', 'bcPage_trip', 'bcPage_range', 'bcPage_dist', 'bcPage_temps', 'leftBlock', 'leftTop', 'leftBottom', 'rightTop', 'rightBottom',

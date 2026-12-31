@@ -32,7 +32,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'markwwd_mtrack');
         assert.strictEqual(app.title, 'M Track');
-        assert.strictEqual(app.version, '0.6.8');
+        assert.strictEqual(app.version, '0.6.9');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, 'markwwd');
         assert.strictEqual(app.autostart, true);
@@ -42,7 +42,8 @@ module.exports = {
         SUBSCRIPTIONS.forEach((s) => { fromCode[s[0]] = s[2].slice().sort(); });
         const fromApp = {};
         [app.signals, app.signalsToTry].forEach((part) => Object.keys(part).forEach((i) => {
-            fromApp[i] = (fromApp[i] || []).concat(Object.keys(part[i]).filter((f) => f[0] !== '_')).sort();
+            const fields = Object.keys(part[i]).filter((f) => f[0] !== '_');
+            if (fields.length) fromApp[i] = (fromApp[i] || []).concat(fields).sort();
         }));
         assert.deepStrictEqual(fromApp, fromCode);
         Object.keys(app.signalsToTry).forEach((i) => Object.keys(app.signalsToTry[i]).filter((f) => f[0] !== '_').forEach((f) => {

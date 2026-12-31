@@ -44,13 +44,13 @@ module.exports = {
         assert.strictEqual(D.transOilC({ valueTemperatureTransmissionOil: 254 }), null);
     },
     'performance overview shows labels, actual values, no old bars or redundant fuel'() {
-        const v = build({ rightOverview: 'performance', unitTemp: 'f' }, { boostBar: 1.5, transOilC: 80 });
+        const v = build({ rightOverview: 'performance', unitTemp: 'f' }, { boostBar: 1.5, transOilC: 80, iatC: 25 });
         const rows = [0, 1, 2, 3].map((i) => v.texts['setup' + i].text);
-        assert.deepStrictEqual(rows, ['OIL 185 °F', 'TRANS 176 °F', 'BOOST 21.8 psi', '']);
+        assert.deepStrictEqual(rows, ['OIL 185 °F', 'TRANS 176 °F', 'IAT 77 °F', 'BOOST 21.8 psi']);
         assert.deepStrictEqual(v.uniforms.bg.u_setup, [0, 0, 0, 0]);
         assert.deepStrictEqual(v.uniforms.bg.u_mSetup, [2]);
         const missing = build({ rightOverview: 'performance', unitTemp: 'f' });
-        assert.deepStrictEqual([missing.texts.setup1.text, missing.texts.setup2.text], ['TRANS -- °F', 'BOOST -- psi']);
+        assert.deepStrictEqual([missing.texts.setup1.text, missing.texts.setup2.text, missing.texts.setup3.text], ['TRANS -- °F', 'IAT -- °F', 'BOOST -- psi']);
         assert.strictEqual(build({ rightOverview: 'performance' }, {}, 'trip').texts.setup0.text, '');
         assert.strictEqual(build({ rightOverview: 'original' }).texts.setup3.text, '15 L');
         assert.strictEqual(v.uniforms.bg.u_parkWin[2], C.CAR.parkWindow.w);
@@ -62,11 +62,14 @@ module.exports = {
         E._signal.call(ctx, fes, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: 150 });
         E._signal.call(ctx, analytics, 'basicDataSet', { valueTemperatureTransmissionOil: 128 });
         assert.deepStrictEqual([E._snap.call(ctx, now).boostBar, E._snap.call(ctx, now).transOilC], [1.5, 80]);
+        tele.set('iatC', 25);
+        assert.strictEqual(E._snap.call(ctx, now).iatC, 25);
         now += 3001;
         assert.strictEqual(E._snap.call(ctx, now).boostBar, null);
         assert.strictEqual(E._snap.call(ctx, now).transOilC, 80);
         now += 27000;
         assert.strictEqual(E._snap.call(ctx, now).transOilC, null);
+        assert.strictEqual(E._snap.call(ctx, now).iatC, null);
         E._signal.call(ctx, analytics, 'basicDataSet', { valueTemperatureTransmissionOil: 128 });
         tele.drop(analytics);
         assert.strictEqual(E._snap.call(ctx, now).transOilC, null);

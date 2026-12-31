@@ -25,6 +25,7 @@ const Gd = require('./mt_guard');
 const Slots = require('./mt_slots');
 const { BcButton, BcPages, Peek, PAGE_ORDER } = require('./mt_bc');
 const { Telemetry } = require('./mt_telemetry');
+const { IatPoll } = require('./mt_iat');
 const { Glide, Lead, Pace, SignPop } = require('./mt_smooth');
 const { Frost } = require('./mt_frost');
 const { DieselSim } = require('./mt_sim');
@@ -67,6 +68,7 @@ class Engine extends EventEmitter {
         this.socketPath = o.socket || null;
         this.get = (k) => this.settings.get(k);
         this.tele = new Telemetry(this.now);
+        this.iat = new IatPoll({ source: this.source, log: this.log, now: this.now, onValue: (v) => this.tele.set('iatC', v) });
         this.bc = new BcButton();
         this.pages = new BcPages();
         this.peek = new Peek();
@@ -78,7 +80,7 @@ class Engine extends EventEmitter {
         this.guard = Gd.createErrorGuard({ log: this.log, now: this.now });
         this.guard.onTrip(() => { if (this.stopped) return; this.log.error('M Track stopped after repeated errors'); this._tick(); });
         // any error: the theme goes at once (the 'error' hold keeps BMW's display for a moment after)
-        this.guard.onError((name) => { this._noteSlots('an error in ' + name); if (this.out) { try { this.out.setShown(false); this.out.testPattern(false); } catch (e) { /* hiding anyway */ } } });
+        this.guard.onError((name) => { if (this.iat) this.iat.stop(); this._noteSlots('an error in ' + name); if (this.out) { try { this.out.setShown(false); this.out.testPattern(false); } catch (e) { /* hiding anyway */ } } });
         this.loopGuarded = this.guard.guard('tick', () => this._loop());
         this.out = null;
         this.sig = null;
@@ -187,6 +189,7 @@ class Engine extends EventEmitter {
         if (this.killTimer) clearInterval(this.killTimer);
         if (this.after) clearImmediate(this.after);
         this.timer = this.killTimer = this.after = null;
+        if (this.iat) this.iat.stop();
         if (this.sig) this.sig.stop();
         if (this.probeTimer) clearTimeout(this.probeTimer);
         this.probeTimer = null;
@@ -959,6 +962,9 @@ class Engine extends EventEmitter {
         }
         const s = this._state(now);
         const was = this.decision.show, d = this.decision = this.sup.decide(s, now);
+        if (this.iat) this.iat.tick(d.show && !this.demo && !this.test && this.get('iatRead') !== false &&
+            (this.get('bcMode') || 'mtrack') === 'mtrack' && this.get('rightOverview') === 'performance' &&
+            this.pages.current() === 'setup' && this.tele.status('rpm', T.rpmStaleMs) === 'present' && this.tele.get('rpm') > 400, now);
         this._noteShown(was, d, now);
         this._ran(now);
         this._frost(now);
@@ -1037,7 +1043,7 @@ class Engine extends EventEmitter {
         // the tyres, where they are read: over when no read has brought them for a while
         Object.keys(this.tyreRead).forEach((k) => { if (now - this.tele.validAt(k) > T.tyreStaleMs) t[k] = null; });
         // The optional readings never hold through invalid or stale samples.
-        [['boostBar', 3000], ['transOilC', 30000]].forEach((pair) => {
+        [['boostBar', 3000], ['transOilC', 30000], ['iatC', 8000]].forEach((pair) => {
             const at = this.tele.validAt(pair[0]);
             if (at === null || now < at || now - at > pair[1]) t[pair[0]] = null;
         });

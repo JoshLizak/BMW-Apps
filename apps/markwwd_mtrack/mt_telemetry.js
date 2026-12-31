@@ -12,7 +12,7 @@
 
 const { mono } = require('./mt_clock');
 
-const KEYS = ['speed', 'rpm', 'coolant', 'oil', 'boostBar', 'transOilC', 'stage', 'gear', 'program', 'mode', 'engine', 'fuelL', 'rangeKm', 'outside',
+const KEYS = ['speed', 'rpm', 'coolant', 'oil', 'boostBar', 'transOilC', 'iatC', 'stage', 'gear', 'program', 'mode', 'engine', 'fuelL', 'rangeKm', 'outside',
     'consumption', 'avgSpeed', 'tripKm', 'tripMin', 'clock', 'dayNight', 'ccCount', 'bcSel', 'stalk', 'odoKm', 'tyreP', 'tyreT', 'tyreTarget', 'units', 'gearBox', 'gearSel', 'gearProg', 'doors', 'ccText'];
 
 /** The readouts that keep their last value over a short gap. Never speed or rpm: M Track leaves at once without them. */

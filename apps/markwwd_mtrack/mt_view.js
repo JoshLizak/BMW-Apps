@@ -491,8 +491,8 @@ function build(input) {
         // Text-only readouts prevent the old fuel and drive-mode icons/bars from being mistaken for these values.
         rows[0] = 'OIL ' + Un.temp(t.oil, u) + ' ' + u.names.temp;
         rows[1] = 'TRANS ' + Un.temp(t.transOilC, u) + ' ' + u.names.temp;
-        rows[2] = 'BOOST ' + (num(t.boostBar) ? Fm.dec1(t.boostBar * D.PSI_PER_BAR) : '--') + ' psi';
-        rows[3] = '';
+        rows[2] = 'IAT ' + Un.temp(t.iatC, u) + ' ' + u.names.temp;
+        rows[3] = 'BOOST ' + (num(t.boostBar) ? Fm.dec1(t.boostBar * D.PSI_PER_BAR) : '--') + ' psi';
         levels.fill(0);
     }
     U.bg.u_mSetup = [performance ? 2 : ms ? 1 : 0];
