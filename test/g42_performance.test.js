@@ -46,15 +46,18 @@ module.exports = {
         assert.strictEqual(D.transOilC({ valueTemperatureTransmissionOil: 254 }), null);
     },
     'performance overview shows labels, actual values, no old bars or redundant fuel'() {
-        const v = build({ rightOverview: 'performance', unitTemp: 'f' }, { boostPeakBar: 1.5, transOilC: 80, iatC: 25 });
-        const rows = [0, 1, 2, 3].map((i) => v.texts['setup' + i].text);
-        assert.deepStrictEqual(rows, ['OIL 185 °F', 'TRANS 176 °F', 'IAT 77 °F', 'MAX BOOST 21.8 psi']);
+        const v = build({ rightOverview: 'performance', unitTemp: 'f' }, { boostPeakBar: 1.5, transOilC: 80, iatC: 25, chgC: 40 });
+        const rows = [0, 1, 2, 3, 4].map((i) => v.texts['setup' + i].text);
+        assert.deepStrictEqual(rows, ['Oil 185 °F', 'Trans 176 °F', 'IAT 77 °F', 'CHG 104 °F', 'Boost 21.8 psi']);
         assert.deepStrictEqual(v.uniforms.bg.u_setup, [0, 0, 0, 0]);
         assert.deepStrictEqual(v.uniforms.bg.u_mSetup, [2]);
         const missing = build({ rightOverview: 'performance', unitTemp: 'f' });
-        assert.deepStrictEqual([missing.texts.setup1.text, missing.texts.setup2.text, missing.texts.setup3.text], ['TRANS -- °F', 'IAT -- °F', 'MAX BOOST -- psi']);
+        assert.deepStrictEqual([missing.texts.setup1.text, missing.texts.setup2.text, missing.texts.setup3.text, missing.texts.setup4.text], ['Trans -- °F', 'IAT -- °F', 'CHG -- °F', 'Boost -- psi']);
         assert.strictEqual(build({ rightOverview: 'performance' }, {}, 'trip').texts.setup0.text, '');
         assert.strictEqual(build({ rightOverview: 'original' }).texts.setup3.text, '15 L');
+        assert.strictEqual(build({ rightOverview: 'original' }).texts.setup4.text, '');
+        assert.strictEqual(build({ rightOverview: 'performance' }, {}, 'trip').texts.setup4.text, '');
+        assert.strictEqual(build({ rightOverview: 'performance', unitTemp: 'c' }, { iatC: 22, chgC: 38 }).texts.setup3.text, 'CHG 38 °C');
         assert.strictEqual(v.uniforms.bg.u_parkWin[2], C.CAR.parkWindow.w);
     },
     'optional values are ingested, expire and drop without inventing readings'() {
@@ -64,7 +67,8 @@ module.exports = {
         E._signal.call(ctx, fes, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: 150 });
         E._signal.call(ctx, analytics, 'basicDataSet', { valueTemperatureTransmissionOil: 128 });
         assert.deepStrictEqual([E._snap.call(ctx, now).boostBar, E._snap.call(ctx, now).transOilC], [1.5, 80]);
-        tele.set('iatC', 25);
+        tele.set('iatC', 25); tele.set('chgC', 40);
+        assert.strictEqual(E._snap.call(ctx, now).chgC, 40);
         assert.strictEqual(E._snap.call(ctx, now).iatC, 25);
         now += 3001;
         assert.strictEqual(E._snap.call(ctx, now).boostBar, null);
@@ -72,26 +76,27 @@ module.exports = {
         now += 27000;
         assert.strictEqual(E._snap.call(ctx, now).transOilC, null);
         assert.strictEqual(E._snap.call(ctx, now).iatC, null);
+        assert.strictEqual(E._snap.call(ctx, now).chgC, null);
         E._signal.call(ctx, analytics, 'basicDataSet', { valueTemperatureTransmissionOil: 128 });
         tele.drop(analytics);
         assert.strictEqual(E._snap.call(ctx, now).transOilC, null);
         E._signal.call(ctx, fes, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: 255 });
         assert.strictEqual(E._snap.call(ctx, now).boostBar, null);
     },
-    'boost peak uses actual samples, expires individually after five seconds, and resets if invalid'() {
+    'boost peak uses actual samples, expires individually after four seconds, and resets if invalid'() {
         let now = 1000;
         const tele = new T(() => now), ctx = { tele, tyreRead: {} };
         const sample = (at, v) => { now = at; tele.set('boostBar', v); };
         const peak = (at) => { now = at; return E._snap.call(ctx, now).boostPeakBar; };
         assert.strictEqual(peak(1000), null);
         sample(1000, 1); sample(2000, 2); sample(3000, 1.5); sample(4000, 0);
-        assert.strictEqual(peak(6999), 2);
-        assert.strictEqual(peak(7000), 1.5);
-        assert.strictEqual(peak(8000), 0);
-        assert.strictEqual(peak(9000), null);
+        assert.strictEqual(peak(5999), 2);
+        assert.strictEqual(peak(6000), 1.5);
+        assert.strictEqual(peak(7000), 0);
+        assert.strictEqual(peak(8000), null);
         sample(10000, 2);
-        assert.strictEqual(peak(14999), 2, 'a held raw value is not re-timestamped by a render');
-        assert.strictEqual(peak(15000), null);
+        assert.strictEqual(peak(13999), 2, 'a held raw value is not re-timestamped by a render');
+        assert.strictEqual(peak(14000), null);
         sample(16000, 1.5); sample(16100, null);
         assert.strictEqual(peak(16100), null, 'explicit invalid signal clears the history');
         tele.from = 'fes'; sample(17000, 2); tele.drop('fes');
@@ -104,7 +109,7 @@ module.exports = {
         const tele = new T(() => now), ctx = { tele, tyreRead: {} };
         tele.set('transOilC', 55); tele.set('transDiagC', 80);
         assert.strictEqual(E._snap.call(ctx, now).transOilC, 80);
-        assert.strictEqual(build({rightOverview: 'performance', unitTemp: 'f'}, E._snap.call(ctx, now)).texts.setup1.text, 'TRANS 176 °F');
+        assert.strictEqual(build({rightOverview: 'performance', unitTemp: 'f'}, E._snap.call(ctx, now)).texts.setup1.text, 'Trans 176 °F');
         now += 20001;
         assert.strictEqual(E._snap.call(ctx, now).transOilC, 55);
         now += 10000;

@@ -244,7 +244,7 @@ const PANELS = {
     doorSpeed: { x: 960, baseline: 240, cap: 40, unitCap: 17, gap: 12 },
     // right, the drive overview: four rows of an icon, a line of text and slanted level bars, inside the right wing
     // `inside`: how far a line's end stays inside the wing's contour (a longer string is drawn smaller)
-    setup: { x: 1474, iconX: 1433, top: 231, rowH: 60, barY: 54, pitch: 78, bar: 72, barH: 4.4, rows: [268, 328, 388, 448], inside: 12 },
+    setup: { x: 1474, iconX: 1433, top: 231, rowH: 60, barY: 54, pitch: 78, bar: 72, barH: 4.4, rows: [268, 328, 388, 448], performanceLast: 508, inside: 12 },
     strip: { baseline: 704, cap: 27, unitCap: 17, rangeX: 283, clockX: 429, tempX: 1490 },
     off: { x: 1190, baseline: 568, cap: 16 },
 };

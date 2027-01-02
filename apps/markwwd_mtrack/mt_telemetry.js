@@ -12,7 +12,7 @@
 
 const { mono } = require('./mt_clock');
 
-const KEYS = ['speed', 'rpm', 'coolant', 'oil', 'boostBar', 'transOilC', 'transDiagC', 'iatC', 'stage', 'gear', 'program', 'mode', 'engine', 'fuelL', 'rangeKm', 'outside',
+const KEYS = ['speed', 'rpm', 'coolant', 'oil', 'boostBar', 'transOilC', 'transDiagC', 'iatC', 'chgC', 'stage', 'gear', 'program', 'mode', 'engine', 'fuelL', 'rangeKm', 'outside',
     'consumption', 'avgSpeed', 'tripKm', 'tripMin', 'clock', 'dayNight', 'ccCount', 'bcSel', 'stalk', 'odoKm', 'tyreP', 'tyreT', 'tyreTarget', 'units', 'gearBox', 'gearSel', 'gearProg', 'doors', 'ccText'];
 
 /** The readouts that keep their last value over a short gap. Never speed or rpm: M Track leaves at once without them. */
@@ -54,11 +54,11 @@ class Telemetry {
         this.v[key] = value;
         this.at[key] = t;
     }
-    /** Maximum of valid boost samples in the trailing five seconds; never re-timestamp held data. */
+    /** Maximum of valid boost samples in the trailing four seconds; never re-timestamp held data. */
     peakBoost(now) {
         const q = this.boostPeaks;
         if (q.length && now < q[q.length - 1].at) q.length = 0;
-        while (q.length && now - q[0].at >= 5000) q.shift();
+        while (q.length && now - q[0].at >= 4000) q.shift();
         return q.length ? q[0].v : null;
     }
     get(key) { return this.v[key]; }

@@ -2,7 +2,7 @@
   "id": "markwwd_mtrack",
   "title": "M Track",
   "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with configurable mph or km/h and optional second speed, tyre pressures, fuel and oil dials, shift lights and a BC panel, per driving mode. By markwwd.",
-  "version": "0.6.11",
+  "version": "0.6.12",
   "vendor": "markwwd",
   "loggingId": "OAMT",
   "autostart": true,
@@ -84,7 +84,7 @@
       "basicDataSet": "s"
     },
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
-      "_optional": "Read-only intake air and gearbox temperatures",
+      "_optional": "Read-only intake, charge air and gearbox temperatures",
       "_instances": "SystemFunctionsInternalTasuInst1",
       "_methods": ["sendTasuRequest"],
       "_broadcasts": ["sendTasuResponse"]
@@ -1218,7 +1218,7 @@
       "options": [
         [
           "performance",
-          "Oil, trans, IAT, boost"
+          "Oil, Trans, IAT, CHG, Boost"
         ],
         [
           "original",
@@ -1229,6 +1229,12 @@
     {
       "key": "iatRead",
       "label": "IAT diagnostic reading",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "chgRead",
+      "label": "Charge air diagnostic reading",
       "type": "bool",
       "default": true
     },

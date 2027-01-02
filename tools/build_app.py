@@ -262,7 +262,7 @@ def candidates(spec):
                     and entry.get('_instances') == 'SystemFunctionsInternalTasuInst1'
                     and set(entry).issubset({'_optional', '_methods', '_broadcasts', '_instances'})):
                 whole = copy.deepcopy(entry)
-                whole.setdefault('_optional', 'Read-only intake air and gearbox temperatures')
+                whole.setdefault('_optional', 'Read-only intake, charge air and gearbox temperatures')
                 cands.append((iface, (lambda i, w: lambda s: s['signals'].__setitem__(i, copy.deepcopy(w)))(iface, whole)))
             continue
         fields = {k: v for k, v in entry.items() if not k.startswith('_') and isinstance(v, str) and v and not set(v) - set('rs')}

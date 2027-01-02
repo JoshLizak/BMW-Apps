@@ -94,8 +94,8 @@ BCP.rows.forEach((y, i) => {
     BC_TEXTS.push(T(id + 'Value', 'num', BCP.valueCap, y, BCP.valueX, 'left', 130, 0, 8));
     BC_TEXTS.push(T(id + 'Unit', 'lbl', BCP.unitCap, y, BCP.valueX + 80, 'left', 110, 0.5, 10));
 });
-// Four lines in the right wing, including a separate icon column and level bars.
-const SETUP_TEXTS = P.setup.rows.map((y, i) => T('setup' + i, 'lbl', 20, y, P.setup.x, 'left', 232, 0.3, 21));
+// Original four overview lines, plus a fifth text-only line for performance.
+const SETUP_TEXTS = P.setup.rows.concat([P.setup.performanceLast]).map((y, i) => T('setup' + i, 'lbl', 20, y, P.setup.x, 'left', 232, 0.3, 21));
 /**
  * The room each overview line has: from its start to the wing's contour at its height, less P.setup.inside (the
  * wing bows inward above and below its middle, so the top line has the least).
@@ -491,10 +491,11 @@ function build(input) {
     const performance = !ms && get('rightOverview') === 'performance';
     if (performance) {
         // Text-only readouts prevent the old fuel and drive-mode icons/bars from being mistaken for these values.
-        rows[0] = 'OIL ' + Un.temp(t.oil, u) + ' ' + u.names.temp;
-        rows[1] = 'TRANS ' + Un.temp(t.transOilC, u) + ' ' + u.names.temp;
+        rows[0] = 'Oil ' + Un.temp(t.oil, u) + ' ' + u.names.temp;
+        rows[1] = 'Trans ' + Un.temp(t.transOilC, u) + ' ' + u.names.temp;
         rows[2] = 'IAT ' + Un.temp(t.iatC, u) + ' ' + u.names.temp;
-        rows[3] = 'MAX BOOST ' + (num(t.boostPeakBar) ? Fm.dec1(t.boostPeakBar * D.PSI_PER_BAR) : '--') + ' psi';
+        rows[3] = 'CHG ' + Un.temp(t.chgC, u) + ' ' + u.names.temp;
+        rows[4] = 'Boost ' + (num(t.boostPeakBar) ? Fm.dec1(t.boostPeakBar * D.PSI_PER_BAR) : '--') + ' psi';
         levels.fill(0);
     }
     U.bg.u_mSetup = [performance ? 2 : ms ? 1 : 0];
@@ -502,7 +503,8 @@ function build(input) {
     U.bg.u_wheels = D.CORNERS.map((c) => !num(tp[c]) || !num(tg[c]) ? 0 : tp[c] < tg[c] - 0.3 ? -1 : 1);
     SETUP_TEXTS.forEach((s, i) => {
         // a long name (SPORT INDIVIDUAL in the top line) is drawn a little smaller, on the same baseline
-        TX[s.name] = { text: overview ? rows[i] : '', color: !performance && !ms && i === 3 && lowFuel ? accent : performance && rows[i].indexOf('--') >= 0 ? dim : valueCol(rows[i]), scale: overview ? setupScale(i, rows[i]) : 1 };
+        const row = rows[i] || '';
+        TX[s.name] = { text: overview ? row : '', color: !performance && !ms && i === 3 && lowFuel ? accent : performance && row.indexOf('--') >= 0 ? dim : valueCol(row), scale: overview ? setupScale(i, row) : 1 };
     });
     if (overview) BC_TEXTS.forEach((s) => { TX[s.name].text = ''; });
     // the bottom row

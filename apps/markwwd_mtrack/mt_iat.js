@@ -1,10 +1,14 @@
 'use strict';
-// Optional IAT (idv7lol car_extra) and gearbox temperature (Redline gearbox.js).
+// Optional IAT (idv7lol car_extra), gearbox (Redline gearbox.js) and charge-air temperature.
 // One read-only diagnostic connection, no coding, sessions or writes.
 const IFACE = 'com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu';
 const ECU = 0x12;
 const CANDIDATES = [{ did: 'F40F' }, { did: 'F477', at: 1 }, { obd: '0F' }].map((c) =>
     Object.assign({ ecu: ECU, bytes: 1, offset: -40, min: -40, max: 150, timeoutMs: 800 }, c));
+
+// Live Data's DME8FF_R catalog, 59D4 (ANSAUGLUFTTEMP_VOR_DK): measured charge air before throttle.
+// The B48/B58 DME family uses a separate two-byte value. Do not fall back to IAT.
+const CHG = [{ ecu: ECU, did: '59D4', bytes: 2, at: 0, factor: 0.0234375, offset: -273.15, min: -40, max: 180, timeoutMs: 800 }];
 
 // Redline: https://github.com/cauliflowermossgrape/idrive7-apps/blob/main/apps/redline/gearbox.js
 // 6000 is the confirmed ZF 8HP oil temperature; DA12 is Redline's unconfirmed fallback.
@@ -17,7 +21,8 @@ function allowedRead(params) {
     if (!params || params.subroutineID !== 0) return false;
     const b = Array.from(params.udsData || []);
     if (params.targetAddress === ECU) {
-        return (params.serviceID === 0x22 && b.length === 2 && b[0] === 0xF4 && (b[1] === 0x0F || b[1] === 0x77)) ||
+        return (params.serviceID === 0x22 && b.length === 2 && b[0] === 0x59 && b[1] === 0xD4) ||
+            (params.serviceID === 0x22 && b.length === 2 && b[0] === 0xF4 && (b[1] === 0x0F || b[1] === 0x77)) ||
             (params.serviceID === 0x01 && b.length === 1 && b[0] === 0x0F);
     }
     return params.targetAddress === 0x18 && params.serviceID === 0x22 && b.length === 2 &&
@@ -51,11 +56,12 @@ class IatPoll {
         this.channels = [
             { name: 'gearbox', candidates: EGS, pollMs: 5000, onValue: o.onGearbox || (() => {}) },
             { name: 'iat', candidates: CANDIDATES, pollMs: 2000, onValue: o.onValue || (() => {}) },
+            { name: 'charge air', candidates: CHG, pollMs: 3000, onValue: o.onCharge || (() => {}) },
         ].map((c) => Object.assign(c, { active: false, next: -Infinity, pick: 0, reported: null }));
     }
 
-    tick(iatActive, now, gearboxActive) {
-        const wanted = [!!gearboxActive, !!iatActive];
+    tick(iatActive, now, gearboxActive, chargeActive) {
+        const wanted = [!!gearboxActive, !!iatActive, !!chargeActive];
         if (this.channels.some((c, i) => c.active !== wanted[i])) {
             this.gen++;
             if (this.transport) this.transport.link.cancel();
@@ -108,4 +114,4 @@ class IatPoll {
 
     stop() { this.tick(false, this.now(), false); }
 }
-module.exports = { IatPoll, CANDIDATES, EGS, IFACE, allowedRead };
+module.exports = { IatPoll, CANDIDATES, EGS, CHG, IFACE, allowedRead };

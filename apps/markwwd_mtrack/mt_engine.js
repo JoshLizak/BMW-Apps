@@ -68,7 +68,7 @@ class Engine extends EventEmitter {
         this.socketPath = o.socket || null;
         this.get = (k) => this.settings.get(k);
         this.tele = new Telemetry(this.now);
-        this.iat = new IatPoll({ source: this.source, log: this.log, now: this.now, onValue: (v) => this.tele.set('iatC', v), onGearbox: (v) => this.tele.set('transDiagC', v) });
+        this.iat = new IatPoll({ source: this.source, log: this.log, now: this.now, onValue: (v) => this.tele.set('iatC', v), onGearbox: (v) => this.tele.set('transDiagC', v), onCharge: (v) => this.tele.set('chgC', v) });
         this.bc = new BcButton();
         this.pages = new BcPages();
         this.peek = new Peek();
@@ -966,7 +966,7 @@ class Engine extends EventEmitter {
             (this.get('bcMode') || 'mtrack') === 'mtrack' && this.get('rightOverview') === 'performance' &&
             this.pages.current() === 'setup' && this.tele.status('rpm', T.rpmStaleMs) === 'present' && this.tele.get('rpm') > 400;
         if (this.iat) this.iat.tick(tempActive && this.get('iatRead') !== false, now,
-            tempActive && this.get('gearboxRead') !== false);
+            tempActive && this.get('gearboxRead') !== false, tempActive && this.get('chgRead') !== false);
         this._noteShown(was, d, now);
         this._ran(now);
         this._frost(now);
@@ -1045,7 +1045,7 @@ class Engine extends EventEmitter {
         // the tyres, where they are read: over when no read has brought them for a while
         Object.keys(this.tyreRead).forEach((k) => { if (now - this.tele.validAt(k) > T.tyreStaleMs) t[k] = null; });
         // The optional readings never hold through invalid or stale samples.
-        [['boostBar', 3000], ['transOilC', 30000], ['iatC', 8000], ['transDiagC', 20000]].forEach((pair) => {
+        [['boostBar', 3000], ['transOilC', 30000], ['iatC', 8000], ['chgC', 8000], ['transDiagC', 20000]].forEach((pair) => {
             const at = this.tele.validAt(pair[0]);
             if (at === null || now < at || now - at > pair[1]) t[pair[0]] = null;
         });
