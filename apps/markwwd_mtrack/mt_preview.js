@@ -248,6 +248,11 @@ function draw(cv, x0, y0, k, m) {
         // the message bar, the notice, or where BMW's own door picture is; the triangle by itself too
         const msg = bgU.u_msg, style = msg[0], notice = style === 3 || style === 4;
         if (style > 1 && style < 4) doorWindow(cv, P, k, notice ? C.PANELS.doorNotice.tri[1] - 24 : C.CAR.doorWindow.bottom.y + C.CAR.doorWindow.bottom.h);
+        const bw = bgU.u_bottomWin;
+        if (bw && bw[2] > 0) {
+            const xy = P(bw[0], bw[1]);
+            cv.strokeRoundRect(xy[0], xy[1], bw[2] * k, bw[3] * k, 3, 1, '#ffffff30');
+        }
         if (notice) doorNotice(cv, P, k, msg);
         else if (style === 1) messageBar(cv, P, k, msg);
         else if (style > 4) bmwBar(cv, P, k, style === 5 ? C.CAR.doorWindow.beltBar : C.CAR.doorWindow.msgBar);

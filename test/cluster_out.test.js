@@ -74,7 +74,7 @@ module.exports = {
         assert.deepStrictEqual(Object.keys(first), ['bgL', 'bgC', 'bgR']);
         assert.ok(first.bgL.indexOf('u_wheels') >= 0 && first.bgR.indexOf('u_parkWin') >= 0 && first.bgC.indexOf('u_msg') >= 0 && first.bgR.indexOf('u_msg') < 0);
         out.apply(view({ message: { text: 'Door open', doors: 1, triangle: 1, view: 'bar' } }));
-        assert.deepStrictEqual(to(), { bgL: ['u_msg'], bgC: ['u_msg'] }, 'a message: what has it');
+        assert.deepStrictEqual(to(), { bgL: ['u_msg'], bgC: ['u_bottomWin', 'u_msg'] }, 'a message: closes the normal window and updates the warning state');
         out.setPreload(true);
         assert.deepStrictEqual(c.sent.filter((x) => x[0] === 'set').map((x) => [out.names[x[1]], x[2]]), [['bgC', { preload: true }]]);
     },
@@ -314,7 +314,9 @@ module.exports = {
         const ref = out.refs.test;
         const badge = c.sent.filter((x) => x[0] === 'uniform' && x[1] === ref && x[2] === 'u_badgeWin').pop();
         assert.deepStrictEqual(badge[3], view.uniforms.bg.u_badgeWin);
-        assert.strictEqual(badge[3][0], 906);
+        assert.strictEqual(badge[3][0], 834, '288 px badge window remains centred');
+        const bottom = c.sent.filter((x) => x[0] === 'uniform' && x[1] === ref && x[2] === 'u_bottomWin').pop();
+        assert.deepStrictEqual(bottom[3], view.uniforms.bg.u_bottomWin);
         assert.ok(c.sent.some((x) => x[0] === 'link' && x[1] === ref && x[2] === 'u_alive' && x[3] === out.alive), 'it goes with the watchdog, like the theme');
         c.emit('layer', ref, 'error', 'effect did not compile');
         assert.strictEqual(out.state().layerError, '');

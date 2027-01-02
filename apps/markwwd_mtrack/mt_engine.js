@@ -1049,6 +1049,7 @@ class Engine extends EventEmitter {
             const at = this.tele.validAt(pair[0]);
             if (at === null || now < at || now - at > pair[1]) t[pair[0]] = null;
         });
+        t.boostPeakBar = this.tele.peakBoost(now);
         // A fresh direct EGS reading wins over the existing broadcast. Neither can overwrite the other.
         if (num(t.transDiagC)) t.transOilC = t.transDiagC;
         return t;

@@ -52,7 +52,7 @@ ${right ? '' : 'uniform vec4 u_msg;\n'}uniform vec3 u_base;
 uniform vec3 u_line;
 uniform vec4 u_gearWin;
 uniform vec4 u_badgeWin;
-uniform vec4 u_fade;
+${centre ? 'uniform vec4 u_bottomWin;\n' : ''}uniform vec4 u_fade;
 uniform float u_strip;
 ${centre ? '' : 'uniform vec4 u_lines[3];\n'}${left ? 'uniform vec4 u_ring;\nuniform vec4 u_wheels;\nuniform vec2 u_sign;\n' : ''}${right ? `uniform vec4 u_holdWin;
 uniform vec4 u_parkWin;
@@ -155,6 +155,7 @@ ${centre ? '' : `    vec2 zc = vec2(${f((left ? ZL : ZR).cx)}, ${f((left ? ZL : 
     // Style 3 retains the KOMBI car, but draws the notice here. The other styles keep their existing bar.
     bool notice = u_msg.x > 2.5, bmwBar = u_msg.x > 4.5;
     vec2 mq = vec2(abs(pp.x - ${f(MS.cx)}), pp.y - ${f(MS.y)});
+    float plainMark = 0.0;
     float noticeMark = 0.0, noticeTri = bmwBar && u_msg.x < 5.5 ? ${f(DW.beltBar.triY)} : ${f(DN.tri[1])};
     if (u_msg.x > 0.5 || u_msg.z > 0.5) {
         if (notice && !bmwBar && pp.y >= ${f(DN.top)} && mq.x < ${f(DW.bottom.w / 2)}) {
@@ -212,7 +213,8 @@ ${centre ? '' : `    vec2 zc = vec2(${f((left ? ZL : ZR).cx)}, ${f((left ? ZL : 
                 }
                 vec3 warning = u_msg.z > 2.5 ? vec3(1.0, 0.20, 0.15) : (u_msg.z > 1.5 ? vec3(1.0, 0.72, 0.10) : (notice ? vec3(1.0) : u_line));
                 // (over BMW's window only the strokes are opaque: their edge is in the alpha)
-                col = mix(col, warning, notice ? (u_msg.x > 3.5 ? noticeMark : step(0.0001, noticeMark)) : mark * step(td, 0.5));
+                plainMark = mark * step(td, 0.5);
+                col = mix(col, warning, notice ? (u_msg.x > 3.5 ? noticeMark : step(0.0001, noticeMark)) : plainMark);
             }
         }
         col = mix(col, paint, texture2D(u_panel, uv / vec2(192.0, 320.0)).r);
@@ -227,7 +229,9 @@ ${right ? `    a *= win(pp, u_holdWin, u_fade.z) * win(pp, u_parkWin, u_fade.w);
     if (u_fade.x > 1.5) a *= win(pp, vec4(${f(LM.x)}, ${f(LM.y)}, ${f(LM.w)}, ${f(LM.h)}), ${f(LM.fade)});
     // BMW's lane symbol, always
     a *= win(pp, vec4(${f(LN.x)}, ${f(LN.y)}, ${f(LN.w)}, ${f(LN.h)}), ${f(LN.fade)});
-` : ''}${centre ? `    // BMW's own door picture (the car in 3D, the seat-belt overview, its message bar) through two windows while a door is open
+` : ''}${centre ? `    // Normal layout: reveal the real stock street / warning region. Retain the Check Control triangle's strokes.
+    if (u_bottomWin.z > 0.0) a = max(a * win(pp, u_bottomWin, ${f(C.CAR.bottomWindow.fade)}), plainMark);
+    // BMW's own door picture (the car in 3D, the seat-belt overview, its message bar) through two windows while a door is open
     if (u_msg.x > 1.5 && u_msg.x < 3.5) a *= win(pp, vec4(${f(DW.top.x)}, ${f(DW.top.y)}, ${f(DW.top.w)}, ${f(DW.top.h)}), ${f(DW.fade)}) * win(pp, vec4(${f(DW.bottom.x)}, ${f(DW.bottom.y)}, ${f(DW.bottom.w)}, ${f(DW.bottom.h)}), ${f(DW.fade)});
     // the picture has had its time: BMW's bar stays, from its lip's upper edge down, whose ends slope (5 the seat belts', 6 a
     // message's). The edge is within the bright lip: nothing above it, where BMW's map is, shows
@@ -652,6 +656,7 @@ uniform vec4 u_gearWin;
 uniform vec4 u_badgeWin;
 uniform vec4 u_holdWin;
 uniform vec4 u_parkWin;
+uniform vec4 u_bottomWin;
 /* inside a window (x, y, w, h; w 0: none), a tint; on its edge, 2 px solid */
 float box(vec2 p, vec4 r) {
     if (r.z <= 0.0) return 0.0;
@@ -681,6 +686,7 @@ ${hood}    col = mix(col, vec3(1.0, 0.62, 0.1), 1.0 - smoothstep(1.0, 2.5, abs(p
     col = mix(col, vec3(0.2, 0.85, 1.0), box(p, u_badgeWin));
     col = mix(col, vec3(0.2, 0.85, 1.0), box(p, u_holdWin));
     col = mix(col, vec3(0.2, 0.85, 1.0), box(p, u_parkWin));
+    col = mix(col, vec3(0.2, 0.85, 1.0), box(p, u_bottomWin));
     // BMW's speed-limit sign (the round window) and LIM ASSIST (the tyre block's window, when opened in the settings)
     float sd = length(p - vec2(${f(SG.cx)}, ${f(SG.cy)})) - ${f(SG.r)};
     col = mix(col, vec3(0.2, 0.85, 1.0), sd < 0.0 ? (sd > -2.0 ? 1.0 : 0.45) : 0.0);

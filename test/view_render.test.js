@@ -333,7 +333,7 @@ module.exports = {
         assert.deepStrictEqual(v.uniforms.bg.u_msg, [4, 9, 1, 0]);
         assert.deepStrictEqual([v.show.centre, v.texts.doorSpeed.text, v.texts.doorUnit.text, v.texts.unit.text], [true, '', '', 'km/h']);
         // the second speed's line is where the notice (and BMW's own bar) begins: it makes room, all the time a door is open
-        assert.ok(n.texts.speed2.text && C.CENTRE.speed2.baseline > C.PANELS.doorNotice.top, 'they would stand in each other');
+        assert.ok(n.texts.speed2.text && V.TEXT.speed2.place.y + V.TEXT.speed2.place.h < C.CAR.bottomWindow.y, 'secondary speed is above the stock opening');
         ['window', 'notice', 'after', 'bmwbar', 'beltbar'].forEach((x) => assert.deepStrictEqual([at(x).texts.speed2.text, at(x).texts.unit2.text], ['', ''], x));
         assert.deepStrictEqual([v.texts.msg.text, v.texts.mode.text, v.texts.off.text], ['', '', ''], 'the notice has the bottom row, the triangle OFF\'s place');
         // the shader opens BMW's windows for styles 2 and 3 only
@@ -756,6 +756,21 @@ module.exports = {
         }));
         assert.ok(seen >= 6 * 4 * 4, 'every line of every mode and gear checked (' + seen + ')');
         assert.ok(build(Object.assign({}, T0, { mode: 'sportind' }), {}, { mode: 'sportind', bc: OVERVIEW }).texts.setup0.scale < 1, 'SPORT INDIVIDUAL is the one made smaller');
+    },
+    'normal layout has a transparent stock lower window and preserves warning modes'() {
+        const w = C.CAR.bottomWindow, normal = build(T0, { speed2: 'mph' });
+        assert.deepStrictEqual(normal.uniforms.bg.u_bottomWin, [w.x, w.y, w.w, w.h]);
+        assert.ok(C.CENTRE.mode.baseline < w.y && Geo.toPanel(Geo.zoomOf('centre'), 960, C.CENTRE.speed2.baseline)[1] < C.CENTRE.mode.baseline - C.CENTRE.mode.cap);
+        assert.ok(V.STRIP_TEXTS.indexOf('mode') < 0, 'mode is independent of stock strip');
+        assert.strictEqual(build(T0, { strip: 'bmw' }).texts.mode.text, 'SPORT');
+        const triangle = build(T0, {}, { message: { text: '', triangle: 3 } });
+        assert.deepStrictEqual(triangle.uniforms.bg.u_bottomWin, [w.x, w.y, w.w, w.h]);
+        assert.strictEqual(triangle.uniforms.bg.u_msg[2], 3);
+        assert.ok(SH.background('centre').includes('a * win(pp, u_bottomWin,') && SH.background('centre').includes('), plainMark)'));
+        assert.ok(SH.testPattern().includes('box(p, u_bottomWin)'));
+        for (const message of [{ text: 'Warning', triangle: 3 }, { doors: 1, view: 'window' }, { own: 'cold', view: 'bmwbar' }]) {
+            assert.deepStrictEqual(build(T0, {}, { message }).uniforms.bg.u_bottomWin, [0, 0, 0, 0], 'existing dedicated warning layout takes precedence');
+        }
     },
     'view: BMW strip mode opens the strip and hides our row'() {
         const v = build(T0, { strip: 'bmw' });

@@ -57,7 +57,7 @@ const ARRAY_TYPE = { u_dst: 'vec4', u_src: 'vec4', u_lines: 'vec4' };
 const PARTS = {};
 V.EFFECTS.forEach((e) => { if (e.of) (PARTS[e.of] = PARTS[e.of] || []).push(e.name); });
 /** The background's windows onto BMW's drawing: the test pattern outlines them where they are. */
-const WINDOWS = ['u_gearWin', 'u_badgeWin', 'u_holdWin', 'u_parkWin'];
+const WINDOWS = ['u_gearWin', 'u_badgeWin', 'u_holdWin', 'u_parkWin', 'u_bottomWin'];
 
 class ClusterOut extends EventEmitter {
     constructor(o) {

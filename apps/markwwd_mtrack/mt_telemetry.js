@@ -22,6 +22,7 @@ class Telemetry {
     constructor(now) {
         this.now = now || mono;
         this.v = Object.create(null);
+        this.boostPeaks = []; // descending maxima of actual signal samples (not render frames)
         this.at = Object.create(null);      // ms of the last valid value
         this.seen = Object.create(null);    // ms of the last message at all (valid or not)
         this.count = Object.create(null);
@@ -35,6 +36,16 @@ class Telemetry {
         this.seen[key] = t;
         this.src[key] = this.from;
         this.count[key] = (this.count[key] || 0) + 1;
+        if (key === 'boostBar') {
+            const q = this.boostPeaks;
+            if (typeof value !== 'number' || !isFinite(value) || value < 0) q.length = 0;
+            else {
+                this.peakBoost(t);
+                // Every smaller or equal older candidate expires before this sample.
+                while (q.length && q[q.length - 1].v <= value) q.pop();
+                q.push({ at: t, v: value });
+            }
+        }
         if (value === null || value === undefined || (typeof value === 'number' && !isFinite(value))) {
             if (this.v[key] !== null && this.v[key] !== undefined) this.gone[key] = { v: this.v[key], at: t };
             this.v[key] = null;
@@ -43,10 +54,18 @@ class Telemetry {
         this.v[key] = value;
         this.at[key] = t;
     }
+    /** Maximum of valid boost samples in the trailing five seconds; never re-timestamp held data. */
+    peakBoost(now) {
+        const q = this.boostPeaks;
+        if (q.length && now < q[q.length - 1].at) q.length = 0;
+        while (q.length && now - q[0].at >= 5000) q.shift();
+        return q.length ? q[0].v : null;
+    }
     get(key) { return this.v[key]; }
     drop(iface, but) {
         const keys = KEYS.filter((k) => this.src[k] === iface && this.v[k] !== null && (but || []).indexOf(k) < 0);
         keys.forEach((k) => { this.v[k] = null; delete this.gone[k]; });
+        if (keys.indexOf('boostBar') >= 0) this.boostPeaks.length = 0;
         return keys;
     }
     held(key, ms) {

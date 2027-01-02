@@ -46,13 +46,13 @@ module.exports = {
         assert.strictEqual(D.transOilC({ valueTemperatureTransmissionOil: 254 }), null);
     },
     'performance overview shows labels, actual values, no old bars or redundant fuel'() {
-        const v = build({ rightOverview: 'performance', unitTemp: 'f' }, { boostBar: 1.5, transOilC: 80, iatC: 25 });
+        const v = build({ rightOverview: 'performance', unitTemp: 'f' }, { boostPeakBar: 1.5, transOilC: 80, iatC: 25 });
         const rows = [0, 1, 2, 3].map((i) => v.texts['setup' + i].text);
-        assert.deepStrictEqual(rows, ['OIL 185 °F', 'TRANS 176 °F', 'IAT 77 °F', 'BOOST 21.8 psi']);
+        assert.deepStrictEqual(rows, ['OIL 185 °F', 'TRANS 176 °F', 'IAT 77 °F', 'MAX BOOST 21.8 psi']);
         assert.deepStrictEqual(v.uniforms.bg.u_setup, [0, 0, 0, 0]);
         assert.deepStrictEqual(v.uniforms.bg.u_mSetup, [2]);
         const missing = build({ rightOverview: 'performance', unitTemp: 'f' });
-        assert.deepStrictEqual([missing.texts.setup1.text, missing.texts.setup2.text, missing.texts.setup3.text], ['TRANS -- °F', 'IAT -- °F', 'BOOST -- psi']);
+        assert.deepStrictEqual([missing.texts.setup1.text, missing.texts.setup2.text, missing.texts.setup3.text], ['TRANS -- °F', 'IAT -- °F', 'MAX BOOST -- psi']);
         assert.strictEqual(build({ rightOverview: 'performance' }, {}, 'trip').texts.setup0.text, '');
         assert.strictEqual(build({ rightOverview: 'original' }).texts.setup3.text, '15 L');
         assert.strictEqual(v.uniforms.bg.u_parkWin[2], C.CAR.parkWindow.w);
@@ -77,6 +77,27 @@ module.exports = {
         assert.strictEqual(E._snap.call(ctx, now).transOilC, null);
         E._signal.call(ctx, fes, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: 255 });
         assert.strictEqual(E._snap.call(ctx, now).boostBar, null);
+    },
+    'boost peak uses actual samples, expires individually after five seconds, and resets if invalid'() {
+        let now = 1000;
+        const tele = new T(() => now), ctx = { tele, tyreRead: {} };
+        const sample = (at, v) => { now = at; tele.set('boostBar', v); };
+        const peak = (at) => { now = at; return E._snap.call(ctx, now).boostPeakBar; };
+        assert.strictEqual(peak(1000), null);
+        sample(1000, 1); sample(2000, 2); sample(3000, 1.5); sample(4000, 0);
+        assert.strictEqual(peak(6999), 2);
+        assert.strictEqual(peak(7000), 1.5);
+        assert.strictEqual(peak(8000), 0);
+        assert.strictEqual(peak(9000), null);
+        sample(10000, 2);
+        assert.strictEqual(peak(14999), 2, 'a held raw value is not re-timestamped by a render');
+        assert.strictEqual(peak(15000), null);
+        sample(16000, 1.5); sample(16100, null);
+        assert.strictEqual(peak(16100), null, 'explicit invalid signal clears the history');
+        tele.from = 'fes'; sample(17000, 2); tele.drop('fes');
+        assert.strictEqual(peak(17001), null, 'lost provider');
+        sample(19000, 2); sample(18000, 0);
+        assert.strictEqual(peak(18000), 0, 'clock reversal clears the old samples');
     },
     'fresh EGS temperature takes priority and stale or missing EGS falls back to broadcast'() {
         let now = 1000;

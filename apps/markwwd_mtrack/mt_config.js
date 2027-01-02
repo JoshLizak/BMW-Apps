@@ -79,6 +79,9 @@ const CAR = {
      */
     doorWindow: { top: { x: 716, y: 272, w: 488, h: 196 }, bottom: { x: 694, y: 456, w: 532, h: 264 }, fade: 12,
         beltBar: { cx: 960, y: 588.8, half: 214, triY: 558 }, msgBar: { cx: 961, y: 602, half: 211 } },
+    // Permanent lower-centre opening in the normal layout, aligned to the stock message bar.
+    // Stock street text / navigation can appear here when BMW itself draws it. Panel coordinates, not zoomed.
+    bottomWindow: { x: 694, y: 594, w: 532, h: 126, fade: 3 },
     /** BMW's seat-belt telltale, drawn over the panel */
     belt: [587, 663, 626, 700],
 };
@@ -118,9 +121,9 @@ const CENTRE = {
     rule: { y: 429, half: 216, cap: 46 },
     speed: { cap: 57, baseline: 525, x: 960 },
     unit: { cap: 19, baseline: 486, x: 1089 },
-    speed2: { cap: 48, baseline: 597, x: 960 },
-    unit2: { cap: 15, baseline: 579, x: 1057 },
-    mode: { cap: 19, baseline: 700 },
+    speed2: { cap: 20, baseline: 547, x: 960 },
+    unit2: { cap: 13, baseline: 547, x: 1015 },
+    mode: { cap: 19, baseline: 588 },
 };
 
 /**
@@ -243,7 +246,7 @@ const PANELS = {
     // `inside`: how far a line's end stays inside the wing's contour (a longer string is drawn smaller)
     setup: { x: 1474, iconX: 1433, top: 231, rowH: 60, barY: 54, pitch: 78, bar: 72, barH: 4.4, rows: [268, 328, 388, 448], inside: 12 },
     strip: { baseline: 704, cap: 27, unitCap: 17, rangeX: 283, clockX: 429, tempX: 1490 },
-    off: { x: 1190, baseline: 592, cap: 16 },
+    off: { x: 1190, baseline: 568, cap: 16 },
 };
 
 /** Colours, sRGB 0..1. "track" is the M cluster's: white figures, silver contours, a grey fill, red. */

@@ -112,7 +112,6 @@ function setupScale(i, text) {
     return w <= SETUP_ROOM[i] ? 1 : Math.max(0.6, Math.floor(SETUP_ROOM[i] / w * 100) / 100);
 }
 const STRIP_TEXTS = [
-    T('mode', 'lbl', CE.mode.cap, CE.mode.baseline, 960, 'center', 420, 1, 20),
     T('range', 'lbl', ST.cap, ST.baseline, ST.rangeX, 'left', 110, 0, 5),
     T('rangeUnit', 'lbl', ST.unitCap, ST.baseline, ST.rangeX + 70, 'left', 50, 0.5, 3),
     T('clock', 'lbl', ST.cap, ST.baseline, ST.clockX, 'left', 130, 0, 8),
@@ -123,6 +122,7 @@ const STRIP_TEXTS = [
 
 /** The text layers (cluster-render text layers from the two faces). */
 const TEXTS = [
+    T('mode', 'lbl', CE.mode.cap, CE.mode.baseline, 960, 'center', 420, 1, 20),
     T('scaleUnit', 'lbl', 18, 609, 1312, 'left', 172, 0, 14),
     T('demo', 'lbl', 14, 243, 960, 'center', 300, 5, 8),
     T('unit', 'lbl', CE.unit.cap, CE.unit.baseline, CE.unit.x, 'left', 90, 0.5, 6),
@@ -141,6 +141,7 @@ const TEXTS = [
 // with the layout (C.ZOOM), the bottom row keeps BMW's strip
 const GROUP = {};
 STRIP_TEXTS.forEach((t) => { GROUP[t.name] = null; });
+GROUP.mode = null;           // above the stock bottom-centre opening, independent of strip setting
 GROUP.msg = null;            // the message bar is a panel place, in the bottom row
 GROUP.limit = null; GROUP.limSet = null;           // and so are M Track's own speed-limit sign and the limiter's set speed
 GROUP.doorSpeed = null; GROUP.doorUnit = null;     // the small speed above BMW's door picture
@@ -403,6 +404,7 @@ function build(input) {
     TX.msg = { text: msgText, color: value, scale: msgW > P.message.room ? Math.max(0.6, Math.floor(P.message.room / msgW * 100) / 100) : 1 };
     const tri = doorView && !notice ? 0 : (im.triangle || 0);
     const style = doorStyle || (msgText ? 1 : 0);
+    U.bg.u_bottomWin = dwin(!style, C.CAR.bottomWindow);
     U.bg.u_msg = [style, notice || msgText ? (im.doors || 0) : 0, tri, signOn ? 1 : 0];
     U.bg.u_sign = signOn ? [signSize, sign.glow || 0] : [0, 0];
     show.centre = !doorView;
@@ -492,7 +494,7 @@ function build(input) {
         rows[0] = 'OIL ' + Un.temp(t.oil, u) + ' ' + u.names.temp;
         rows[1] = 'TRANS ' + Un.temp(t.transOilC, u) + ' ' + u.names.temp;
         rows[2] = 'IAT ' + Un.temp(t.iatC, u) + ' ' + u.names.temp;
-        rows[3] = 'BOOST ' + (num(t.boostBar) ? Fm.dec1(t.boostBar * D.PSI_PER_BAR) : '--') + ' psi';
+        rows[3] = 'MAX BOOST ' + (num(t.boostPeakBar) ? Fm.dec1(t.boostPeakBar * D.PSI_PER_BAR) : '--') + ' psi';
         levels.fill(0);
     }
     U.bg.u_mSetup = [performance ? 2 : ms ? 1 : 0];
