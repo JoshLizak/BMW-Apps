@@ -214,7 +214,7 @@ function draw(cv, x0, y0, k, m) {
         const os = C.GAUGE.oilScale, PR = Pz('right'), temp = view.uniforms.oilScale.u_fahrenheit[0] ? 'f' : 'c';
         os.labels.forEach((p, i) => {
             const pos = PR(G.mirrorX(p[0], 1), p[1]);
-            cv.text(String(os[temp][i]), pos[0], pos[1], C.GAUGE.labelCap * k * 1.42, hex(pal.value), { align: 'center', font: 'num', literal: true });
+            cv.text(String(os[temp][i]), pos[0], pos[1], os.cap * k * G.zoomOf('right').k * 1.42, hex(pal.value), { align: 'center', font: 'num', literal: true });
         });
         if (bgU.u_msg[3] && tx.limit.text) {
             const sign = C.PANELS.limit, p = P(sign.cx, sign.cy), radius = sign.r * k;

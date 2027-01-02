@@ -245,7 +245,7 @@ function figure(sh, v, x, y, h) {
     }
 }
 
-// The oil scale uses the same figures, with the fuel gauge's exact height.
+// The oil scale uses the exact same glyphs as the fuel dial, optically reduced for three-digit labels.
 function gaugeNumberWidth(str, h) {
     return String(str).split('').reduce((w, v) => w + (v === '1' ? 0.6 : v === '0' ? 0.91 : 0.96) * h, 0) + (String(str).length - 1) * 0.16 * h;
 }
@@ -262,7 +262,7 @@ function oilScaleRect() { return { x: 1616, y: 462, w: 136, h: 154 }; }
 function oilScaleSheet() {
     const r = oilScaleRect(), gc = C.GAUGE, os = gc.oilScale, sh = new Sheet(r.w, r.h * 2, r.x, r.y);
     ['c', 'f'].forEach((unit, i) => {
-        os.labels.forEach((p, n) => gaugeNumber(sh, os[unit][n], G.mirrorX(p[0], 1), p[1] + i * r.h, gc.labelCap));
+        os.labels.forEach((p, n) => gaugeNumber(sh, os[unit][n], G.mirrorX(p[0], 1), p[1] + i * r.h, os.cap));
     });
     return { rect: r, sheet: sh };
 }

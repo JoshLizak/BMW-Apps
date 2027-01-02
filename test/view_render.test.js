@@ -760,6 +760,10 @@ module.exports = {
     'normal layout has a transparent stock lower window and preserves warning modes'() {
         const w = C.CAR.bottomWindow, normal = build(T0, { speed2: 'mph' });
         assert.deepStrictEqual(normal.uniforms.bg.u_bottomWin, [w.x, w.y, w.w, w.h]);
+        assert.deepStrictEqual([w.x, w.y, w.w, w.h], [694, 650, 532, 70], 'G42 street-only opening, with map area covered');
+        assert.strictEqual(w.y + w.h, C.PANEL.h);
+        assert.ok(w.y > C.CAR.doorWindow.msgBar.y + 40);
+        assert.ok(w.y < C.CAR.stripY && w.y + w.fade < C.PANELS.message.baseline - C.PANELS.message.cap);
         assert.ok(C.CENTRE.mode.baseline < w.y && Geo.toPanel(Geo.zoomOf('centre'), 960, C.CENTRE.speed2.baseline)[1] < C.CENTRE.mode.baseline - C.CENTRE.mode.cap);
         assert.ok(V.STRIP_TEXTS.indexOf('mode') < 0, 'mode is independent of stock strip');
         assert.strictEqual(build(T0, { strip: 'bmw' }).texts.mode.text, 'SPORT');
@@ -972,8 +976,8 @@ module.exports = {
         };
         const z = Geo.zoomOf('right');
         const boxes = labels.map((p, i) => {
-            const a = Geo.toPanel(z, Geo.mirrorX(p[0], 1), p[1]), h = C.GAUGE.labelCap * z.k;
-            const w = Math.max(...['c', 'f'].map((unit) => S.gaugeNumberWidth(C.GAUGE.oilScale[unit][i], C.GAUGE.labelCap))) * z.k;
+            const a = Geo.toPanel(z, Geo.mirrorX(p[0], 1), p[1]), h = C.GAUGE.oilScale.cap * z.k;
+            const w = Math.max(...['c', 'f'].map((unit) => S.gaugeNumberWidth(C.GAUGE.oilScale[unit][i], C.GAUGE.oilScale.cap))) * z.k;
             return { x: a[0] - w / 2, y: a[1] - h, w, h };
         }).concat([boxOf('oilScaleUnit')]);
         boxes.forEach((b, i) => {
@@ -981,8 +985,24 @@ module.exports = {
             assert.ok(b.y + b.h < C.CAR.stripY - 4);
         });
     },
+    'oil scale: both unit labels clear the right wing outline by at least 8 design pixels'() {
+        const os = C.GAUGE.oilScale;
+        ['c', 'f'].forEach((unit) => os.labels.forEach((p, i) => {
+            const w = S.gaugeNumberWidth(os[unit][i], os.cap);
+            // Entire label bounding box, including a pixel of antialias margin, not just its centre.
+            for (let y = p[1] - os.cap - 1; y <= p[1] + 1; y++) {
+                for (let x = p[0] - w / 2 - 1; x <= p[0] + w / 2 + 1; x += 0.5) {
+                    assert.ok(Geo.wingDistance(Geo.mirrorX(x, 1), y) >= 8,
+                        unit + ' ' + os[unit][i] + ' intersects the wing at ' + x + ',' + y);
+                }
+                assert.ok(Geo.wingDistance(Geo.mirrorX(p[0] + w / 2 + 1, 1), y) >= 8);
+            }
+        }));
+    },
     'oil scale: common fuel figures, both unit rows fully drawn, no clipped edges'() {
-        const Sheet = require(A + 'mt_raster').Sheet, h = C.GAUGE.labelCap;
+        const Sheet = require(A + 'mt_raster').Sheet, h = C.GAUGE.oilScale.cap;
+        assert.strictEqual(h, 16);
+        assert.strictEqual(C.GAUGE.labelCap, 21, 'original fuel height');
         ['0', '1', '2'].forEach((digit) => {
             const a = new Sheet(80, 80), b = new Sheet(80, 80);
             S.figure(a, digit, 40, 40, h);
@@ -1005,7 +1025,7 @@ module.exports = {
                         if (sh.data[index] > 128) ink++;
                     }
                 }
-                assert.ok(ink > 70 * label.length, unit + ' ' + i + ' has ink');
+                assert.ok(ink > 40 * label.length, unit + ' ' + i + ' has ink');
             });
         });
         for (let y = 0; y < sh.h; y++) for (let x = 0; x < sh.w; x++) {
