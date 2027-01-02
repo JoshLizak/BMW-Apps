@@ -82,7 +82,7 @@ const CAR = {
     // Normal-layout opening: only the lower strip where BMW prints the street name.
     // G42 in-car photo: the old y=594 opening exposed the map above the text.
     // Keep its full width for longer names; dedicated door/Check Control windows above are unchanged.
-    bottomWindow: { x: 694, y: 650, w: 532, h: 70, fade: 3 },
+    bottomWindow: { x: 694, y: 658, w: 532, h: 62, fade: 3 },
     /** BMW's seat-belt telltale, drawn over the panel */
     belt: [587, 663, 626, 700],
 };
@@ -181,8 +181,9 @@ const GAUGE = {
     numbers: { fuel: ['0', '1/2', '1'], oil: [] },
     labelCap: 21,
     // Oil scale: left-frame centres and baselines, mirrored onto the right gauge.
-    // Keep the unit above the temperature/oil-can symbol, and the top figure clear of the wing outline.
-    oilScale: { labels: [[267, 611], [218, 548], [194, 487]], cap: 16,
+    // Keep the unit above the temperature/oil-can symbol, the top figure clear of the wing outline,
+    // and the midpoint aligned vertically with the fuel gauge's 1/2 figure, close to the half tick.
+    oilScale: { labels: [[267, 611], [195, 567], [194, 487]], cap: 16,
         unit: [127, 585], unitCap: 17, c: [50, 100, 150], f: [130, 220, 310] },
     // outside the line's lower part: a symbol with a word under it (DIESEL; COLD while the oil is cold)
     symbol: { pump: [121.0, 597.5], arrow: [150.0, 616.0], can: [146.0, 612.5], word: { fuel: [150.5, 649.0], oil: [146.0, 649.0] }, cap: 18 },

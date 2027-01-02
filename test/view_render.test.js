@@ -760,7 +760,7 @@ module.exports = {
     'normal layout has a transparent stock lower window and preserves warning modes'() {
         const w = C.CAR.bottomWindow, normal = build(T0, { speed2: 'mph' });
         assert.deepStrictEqual(normal.uniforms.bg.u_bottomWin, [w.x, w.y, w.w, w.h]);
-        assert.deepStrictEqual([w.x, w.y, w.w, w.h], [694, 650, 532, 70], 'G42 street-only opening, with map area covered');
+        assert.deepStrictEqual([w.x, w.y, w.w, w.h], [694, 658, 532, 62], 'G42 street-only opening, with map area covered');
         assert.strictEqual(w.y + w.h, C.PANEL.h);
         assert.ok(w.y > C.CAR.doorWindow.msgBar.y + 40);
         assert.ok(w.y < C.CAR.stripY && w.y + w.fade < C.PANELS.message.baseline - C.PANELS.message.cap);
@@ -983,6 +983,14 @@ module.exports = {
         boxes.forEach((b, i) => {
             for (let row = 0; row < 5; row++) assert.ok(!overlap(b, boxOf('setup' + row)), 'oil label ' + i + ' overlaps performance row ' + row);
             assert.ok(b.y + b.h < C.CAR.stripY - 4);
+        });
+    },
+    'oil midpoint aligns with the fuel half label and sits close to the half tick'() {
+        const gc = C.GAUGE, os = gc.oilScale, p = os.labels[1], tick = gc.notch.pts[1];
+        assert.ok(Math.abs(p[1] - os.cap / 2 - gc.labels.fuel[1][1]) < 1, 'same vertical centre as fuel half');
+        ['c', 'f'].forEach((unit) => {
+            const near = p[0] - S.gaugeNumberWidth(os[unit][1], os.cap) / 2;
+            assert.ok(near - tick[0] >= 7 && near - tick[0] <= 13, unit + ' label has a small clear gap to the tick');
         });
     },
     'oil scale: both unit labels clear the right wing outline by at least 8 design pixels'() {
