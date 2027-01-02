@@ -82,6 +82,34 @@ module.exports = {
         out.setPreload(true);
         assert.deepStrictEqual(c.sent.filter((x) => x[0] === 'set').map((x) => [out.names[x[1]], x[2]]), [['bgC', { preload: true }]]);
     },
+    'display toggles update the existing layers and restore them live'() {
+        const out = new ClusterOut({ log: quiet, now: () => 0, Client: MockClient });
+        out.start();
+        const c = MockClient.last;
+        c.texts = true; c.emit('ready');
+        const view = (settings) => {
+            const get = (k) => settings[k];
+            return V.build({ t: { speed: 0, rpm: 800, oil: 90, stage: 'P' }, sc: R.resolveScale(get, 'diesel'),
+                rpm: 800, mode: 'sport', get });
+        };
+        const base = view({ bottomWindowHeight: 54 });
+        out.apply(base);
+        c.sent = [];
+        out.apply(view({ bottomWindowHeight: 54, showStockGear: false }));
+        assert.strictEqual(c.sent.length, 3, 'only the gear window changes, on each background layer');
+        c.sent.forEach((x) => assert.deepStrictEqual([x[0], x[2], x[3]], ['uniform', 'u_gearWin', [0, 0, 0, 0]]));
+        c.sent = [];
+        out.apply(view({ bottomWindowHeight: 54, showStockGear: false, showStreetWindow: false }));
+        assert.deepStrictEqual(c.sent, [
+            ['uniform', out.refs.bgC, 'u_bottomWin', [0, 0, 0, 0]],
+            ['set', out.refs.mode, { y: V.TEXT.mode.place.y + 112 }]
+        ]);
+        c.sent = [];
+        out.apply(base);
+        assert.ok(c.sent.some((x) => x[0] === 'uniform' && x[2] === 'u_bottomWin' && x[3][3] === 54));
+        assert.ok(c.sent.some((x) => x[0] === 'set' && x[1] === out.refs.mode && x[2].y === V.TEXT.mode.place.y));
+        assert.strictEqual(out.apply(base), 0);
+    },
     'the frames between two views: the pointers alone, the same places as in the view, in one write'() {
         const out = new ClusterOut({ log: quiet, now: () => 0, Client: MockClient });
         out.start();

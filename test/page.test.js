@@ -166,6 +166,24 @@ const tests = {
         assert.ok(!S.d.sheet && S.ui.closed === 0);
         S.stop();
     },
+    async 'display toggles in Vehicle display save independently'() {
+        const S = screen();
+        S.page.goTab('vehicle');
+        S.draw();
+        for (const key of ['showStockGear', 'showStreetWindow']) {
+            assert.strictEqual(S.s.get(key), true);
+            go(S, 'set:' + key);
+            await S.press();
+            assert.strictEqual(S.s.get(key), false);
+            assert.ok(!S.d.sheet);
+        }
+        assert.strictEqual(S.s.get('bottomWindowHeight'), 62);
+        go(S, 'set:showStreetWindow');
+        await S.press();
+        assert.strictEqual(S.s.get('showStreetWindow'), true);
+        assert.strictEqual(S.s.get('showStockGear'), false);
+        S.stop();
+    },
     async 'bottom window height in Vehicle display has a working fine-adjustment picker'() {
         const S = screen(), key = 'bottomWindowHeight', step = spec.settings.find((s) => s.key === key);
         S.page.goTab('vehicle');

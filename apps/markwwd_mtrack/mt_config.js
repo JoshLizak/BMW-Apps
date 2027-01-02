@@ -124,7 +124,7 @@ const CENTRE = {
     unit: { cap: 19, baseline: 486, x: 1089 },
     speed2: { cap: 20, baseline: 547, x: 960 },
     unit2: { cap: 13, baseline: 547, x: 1015 },
-    mode: { cap: 19, baseline: 588 },
+    mode: { cap: 19, baseline: 588, originalBaseline: 700 },
 };
 
 /**

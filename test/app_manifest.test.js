@@ -32,7 +32,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'markwwd_mtrack');
         assert.strictEqual(app.title, 'M Track');
-        assert.strictEqual(app.version, '0.6.19');
+        assert.strictEqual(app.version, '0.6.20');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, 'markwwd');
         assert.strictEqual(app.autostart, true);
@@ -77,6 +77,13 @@ module.exports = {
         [['unitPress', 'press'], ['unitTemp', 'temp'], ['unitCons', 'cons']].forEach((x) => {
             assert.strictEqual(by[x[0]].default, 'car', x[0]);
             assert.deepStrictEqual(by[x[0]].options.map((o) => o[0]), ['car'].concat(Object.keys(NAMES[x[1]])), x[0]);
+        });
+    },
+    'display toggles default to the existing appearance'() {
+        ['showStockGear', 'showStreetWindow'].forEach((key) => {
+            const s = app.settings.find((x) => x.key === key);
+            assert.strictEqual(s.type, 'bool');
+            assert.strictEqual(s.default, true);
         });
     },
     'bottom window height: defaults and steps match renderer bounds'() {

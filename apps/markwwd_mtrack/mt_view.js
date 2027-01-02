@@ -286,6 +286,9 @@ function build(input) {
     const badgeX = (num(get('badgeWindowX')) ? get('badgeWindowX') : bw.x) - (badgeWidth - bw.w) / 2;
     const gw = C.CAR.gearWindow, gx = num(get('gearWindowX')) && get('gearWindowX') > 0 ? get('gearWindowX') : gw.x;
     const strip = get('strip') !== 'bmw';
+    const streetWindow = get('showStreetWindow') !== false;
+    // Never mask BMW's gear when the centre gear may be unavailable, or in a dedicated warning layout.
+    const stockGear = get('showStockGear') !== false || !!doorStyle || !!im.text || input.demo || ['P', 'R', 'N', 'D'].indexOf(t.stage) < 0;
     const r = BCP.rule;
     const bcMode = get('bcMode') || 'mtrack';
     // Only a renderer caller with explicit M data (the offline reference fixture)
@@ -314,7 +317,7 @@ function build(input) {
         u_move: [am.grow, am.run === null ? -999 : accLight(am.run, am.bars), Math.round((0.35 + 0.65 * am.green) * 1000) / 1000] };
     U.bg = {
         u_rect: [0, 0, C.PANEL.w, C.PANEL.h], u_bright: [bright], u_base: [black, black, black * 1.15],
-        u_line: pal.silver, u_gearWin: dwin(strip, { x: gx, y: gw.y, w: gw.w, h: gw.h }), u_strip: [strip ? 1 : 0],
+        u_line: pal.silver, u_gearWin: dwin(strip && stockGear, { x: gx, y: gw.y, w: gw.w, h: gw.h }), u_strip: [strip ? 1 : 0],
         u_badgeWin: dwin(get('carBadge') !== false, { x: badgeX,
             y: num(get('badgeWindowY')) ? get('badgeWindowY') : bw.y, w: badgeWidth, h: bw.h }),
         u_holdWin: dwin(get('carHold') !== false, hw),
@@ -418,7 +421,7 @@ function build(input) {
     // Door, Check Control and other dedicated warning layouts take precedence.
     const bottomWin = C.CAR.bottomWindow, height = get('bottomWindowHeight');
     const h = num(height) ? clamp(Math.round(height), bottomWin.minH, bottomWin.maxH) : bottomWin.h;
-    U.bg.u_bottomWin = dwin(!style, { x: bottomWin.x, y: bottomWin.y + bottomWin.h - h, w: bottomWin.w, h });
+    U.bg.u_bottomWin = dwin(!style && streetWindow, { x: bottomWin.x, y: bottomWin.y + bottomWin.h - h, w: bottomWin.w, h });
     U.bg.u_msg = [style, notice || msgText ? (im.doors || 0) : 0, tri, signOn ? 1 : 0];
     U.bg.u_sign = signOn ? [signSize, sign.glow || 0] : [0, 0];
     show.centre = !doorView;
@@ -431,7 +434,8 @@ function build(input) {
     TX.limit = { text: signOn ? String(ownLimit) : '', color: [0.07, 0.07, 0.08, 1], scale: ownLimit >= 100 ? P.limit.cap3 / P.limit.cap : 1, mid: true, grow: signOn ? Math.max(0.02, signSize) : 1 };
     // the set speed under the symbol, in its colour: the limiter's or the cruise control's
     TX.limSet = { text: show.lim ? Un.assistantSet(sym.set, input.demo ? 'kmh' : Un.assistantSource(get, input.car), su.primary) : '', color: rgba(sym.green ? P.lim.active : P.lim.standby, bright) };
-    TX.mode = { text: get('modeTag') === false || msgText || doorStyle ? '' : (ms && ms.track ? 'TRACK' : M.LABEL[input.mode] || ''), color: value };
+    TX.mode = { text: get('modeTag') === false || msgText || doorStyle || (!streetWindow && !strip) ? '' : (ms && ms.track ? 'TRACK' : M.LABEL[input.mode] || ''),
+        color: value, y: streetWindow || style ? CE.mode.baseline : CE.mode.originalBaseline };
     TX.scaleUnit = { text: '1/min x1000', color: label };
     TX.demo = { text: input.demo ? 'DEMO' : '', color: accent };
     TX.unit = { text: doorView ? '' : primaryName, color: unit };

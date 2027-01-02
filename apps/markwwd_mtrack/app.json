@@ -2,7 +2,7 @@
   "id": "markwwd_mtrack",
   "title": "M Track",
   "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with configurable mph or km/h and optional second speed, tyre pressures, fuel and oil dials, shift lights and a BC panel, per driving mode. By markwwd.",
-  "version": "0.6.19",
+  "version": "0.6.20",
   "vendor": "markwwd",
   "loggingId": "OAMT",
   "autostart": true,
@@ -543,13 +543,25 @@
       "options": [
         [
           "mtrack",
-          "M Track (BMW gear letter open)"
+          "M Track (custom bottom row)"
         ],
         [
           "bmw",
           "BMW's own bottom row"
         ]
       ]
+    },
+    {
+      "key": "showStockGear",
+      "label": "Show stock gear indicator",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "showStreetWindow",
+      "label": "Show custom bottom window",
+      "type": "bool",
+      "default": true
     },
     {
       "key": "bottomWindowHeight",

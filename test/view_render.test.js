@@ -803,6 +803,44 @@ module.exports = {
             assert.strictEqual(view.uniforms.bg.u_msg[2], 3, 'warning triangle stays visible');
         });
     },
+    'display toggles: independent, reversible, and legacy mode label position'() {
+        const base = build(T0);
+        assert.deepStrictEqual(build(T0, { showStockGear: true, showStreetWindow: true }), base);
+        const noGear = build(T0, { showStockGear: false });
+        assert.deepStrictEqual(noGear.uniforms.bg.u_gearWin, [0, 0, 0, 0]);
+        noGear.uniforms.bg.u_gearWin = base.uniforms.bg.u_gearWin;
+        assert.deepStrictEqual(noGear, base);
+        const legacy = build(T0, { showStreetWindow: false, bottomWindowHeight: 54 });
+        assert.deepStrictEqual(legacy.uniforms.bg.u_bottomWin, [0, 0, 0, 0]);
+        assert.strictEqual(legacy.texts.mode.y, 700);
+        const mode = V.TEXT.mode;
+        assert.ok(inside(Object.assign({}, mode.place, { y: mode.place.y + 700 - mode.baseline })));
+        legacy.uniforms.bg.u_bottomWin = base.uniforms.bg.u_bottomWin;
+        legacy.texts.mode.y = base.texts.mode.y;
+        assert.deepStrictEqual(legacy, base);
+        assert.strictEqual(build(T0, { showStreetWindow: false, strip: 'bmw' }).texts.mode.text, '');
+        assert.strictEqual(build(T0, { showStreetWindow: false, modeTag: false }).texts.mode.text, '');
+        assert.deepStrictEqual(build(T0, { showStreetWindow: true, bottomWindowHeight: 54 }).uniforms.bg.u_bottomWin,
+            [694, 666, 532, 54]);
+        ['P', 'N', 'R', 'D'].forEach((stage) => assert.deepStrictEqual(
+            build(Object.assign({}, T0, { stage }), { showStockGear: false }).uniforms.bg.u_gearWin, [0, 0, 0, 0]));
+        assert.deepStrictEqual(build(Object.assign({}, T0, { stage: null, gear: null }), { showStockGear: false }).uniforms.bg.u_gearWin,
+            base.uniforms.bg.u_gearWin, 'stock gear is available if centre gear is unknown');
+        assert.deepStrictEqual(build(T0, { showStockGear: false }, { demo: true }), build(T0, {}, { demo: true }));
+        assert.deepStrictEqual(build(T0, { showStockGear: false, strip: 'bmw' }), build(T0, { strip: 'bmw' }));
+    },
+    'display toggles: dedicated BMW warning layouts remain identical'() {
+        const messages = [{ text: 'Warning', triangle: 3 },
+            { doors: 1, view: 'window' }, { doors: 1, view: 'notice' }, { doors: 1, view: 'after' },
+            { doors: 1, view: 'beltbar' }, { doors: 1, view: 'bmwbar' },
+            { own: 'cold', view: 'bmwbar' }, { own: 'key', view: 'bmwbar' }];
+        messages.forEach((message) => assert.deepStrictEqual(
+            build(T0, { showStockGear: false, showStreetWindow: false }, { message }),
+            build(T0, {}, { message })));
+        const triangle = build(T0, { showStockGear: false, showStreetWindow: false }, { message: { triangle: 3 } });
+        assert.strictEqual(triangle.uniforms.bg.u_msg[2], 3);
+        assert.deepStrictEqual(triangle.uniforms.bg.u_parkWin, build(T0).uniforms.bg.u_parkWin);
+    },
     'view: BMW strip mode opens the strip and hides our row'() {
         const v = build(T0, { strip: 'bmw' });
         assert.strictEqual(v.uniforms.bg.u_strip[0], 0);
