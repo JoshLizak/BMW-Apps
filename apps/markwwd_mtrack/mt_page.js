@@ -55,7 +55,7 @@ const TABS = [
     ['bc', 'BC and units'], ['modes', 'Driving modes'], ['diag', 'Diagnostics'], ['about', 'About'],
 ];
 const LOOK_KEYS = ['palette', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'revFill', 'frameRate', 'revFeel', 'scaleLabels', 'modeTag', 'speed2', 'speedCal', 'strip', 'gearWindowX', 'carHold', 'carSign', 'limSymbol', 'accLook', 'carLim', 'clock24', 'tankLitres'];
-const VEHICLE_KEYS = ['carBadge', 'badgeWindowX', 'badgeWindowWidth', 'badgeWindowY', 'rightOverview', 'iatRead', 'chgRead', 'gearboxRead'];
+const VEHICLE_KEYS = ['carBadge', 'badgeWindowX', 'badgeWindowWidth', 'badgeWindowY', 'bottomWindowHeight', 'rightOverview', 'iatRead', 'chgRead', 'gearboxRead'];
 const RPM_KEYS = ['engineProfile', 'rpmMax', 'redline', 'warnBand', 'coldEngine', 'coldLimit', 'coldWarmC'];
 const SHIFT_KEYS = ['shiftLights', 'shiftStart', 'shiftPoint', 'shiftFlash', 'gearFlash', 'shiftStyle', 'shiftLead'];
 const BC_KEYS = ['bcMode', 'bcPeekSec', 'bcPage_setup', 'bcPage_trip', 'bcPage_range', 'bcPage_dist', 'bcPage_temps', 'leftBlock', 'leftTop', 'leftBottom', 'rightTop', 'rightBottom',
@@ -507,6 +507,8 @@ class Page {
     vehicleTab(cv, bottom) {
         this.title(cv, CX, 74, 'Vehicle display');
         this.rows(cv, VEHICLE_KEYS, CX, 88, (CR - CX - 16) / 2, 2, bottom);
+        if (bottom >= 390) cv.text('Bottom window: smaller height covers more map. Adjust while parked; keep the street name visible.',
+            CX, 384, 16, COL.dim, { literal: true });
     }
     rpmTab(cv, bottom, st) {
         this.title(cv, CX, 74, 'RPM scale');

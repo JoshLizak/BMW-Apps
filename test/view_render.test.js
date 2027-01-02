@@ -776,6 +776,33 @@ module.exports = {
             assert.deepStrictEqual(build(T0, {}, { message }).uniforms.bg.u_bottomWin, [0, 0, 0, 0], 'existing dedicated warning layout takes precedence');
         }
     },
+    'bottom window height: fixed lower edge, bounded values, no change to warning layouts'() {
+        const w = C.CAR.bottomWindow, bottom = w.y + w.h;
+        const base = build(T0);
+        const cases = [[undefined, 62], [null, 62], [NaN, 62], [Infinity, 62], ['48', 62],
+            [-1, 40], [40, 40], [50, 50], [62, 62], [96, 96], [1000, 96], [55.6, 56]];
+        cases.forEach(([value, expected]) => {
+            const view = build(T0, { bottomWindowHeight: value });
+            assert.deepStrictEqual(view.uniforms.bg.u_bottomWin, [w.x, bottom - expected, w.w, expected]);
+            view.uniforms.bg.u_bottomWin = base.uniforms.bg.u_bottomWin;
+            assert.deepStrictEqual(view, base, 'only the normal opening can change');
+        });
+        const settings = [40, 62, 96];
+        const messages = [{ text: 'Warning', triangle: 3 },
+            { doors: 1, view: 'window' }, { doors: 1, view: 'notice' }, { doors: 1, view: 'after' },
+            { doors: 1, view: 'beltbar' }, { doors: 1, view: 'bmwbar' },
+            { own: 'cold', view: 'bmwbar' }, { own: 'key', view: 'bmwbar' }];
+        messages.forEach((message) => settings.forEach((height) => {
+            const normal = build(T0, {}, { message });
+            const adjusted = build(T0, { bottomWindowHeight: height }, { message });
+            assert.deepStrictEqual(adjusted, normal, 'dedicated warning unchanged: ' + JSON.stringify(message));
+            assert.deepStrictEqual(adjusted.uniforms.bg.u_bottomWin, [0, 0, 0, 0]);
+        }));
+        [40, 96].forEach((height) => {
+            const view = build(T0, { bottomWindowHeight: height }, { message: { text: '', triangle: 3 } });
+            assert.strictEqual(view.uniforms.bg.u_msg[2], 3, 'warning triangle stays visible');
+        });
+    },
     'view: BMW strip mode opens the strip and hides our row'() {
         const v = build(T0, { strip: 'bmw' });
         assert.strictEqual(v.uniforms.bg.u_strip[0], 0);

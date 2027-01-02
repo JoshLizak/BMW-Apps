@@ -73,6 +73,10 @@ module.exports = {
         Object.keys(first).forEach((n) => { const src = V.EFFECTS.filter((e) => e.name === n)[0]; first[n].forEach((u) => assert.ok(new RegExp('uniform \\w+ ' + u + '\\b').test(SH[src.shader](src.part)), n + ' has no ' + u)); assert.ok(first[n].indexOf('u_rect') < 0); });
         assert.deepStrictEqual(Object.keys(first), ['bgL', 'bgC', 'bgR']);
         assert.ok(first.bgL.indexOf('u_wheels') >= 0 && first.bgR.indexOf('u_parkWin') >= 0 && first.bgC.indexOf('u_msg') >= 0 && first.bgR.indexOf('u_msg') < 0);
+        out.apply(view({ get: (k) => k === 'bottomWindowHeight' ? 50 : undefined }));
+        assert.deepStrictEqual(c.sent.filter((x) => x[0] === 'uniform').map((x) => [out.names[x[1]], x[2], x[3]]),
+            [['bgC', 'u_bottomWin', [694, 670, 532, 50]]], 'setting updates live, no new layers or other uniforms');
+        to();
         out.apply(view({ message: { text: 'Door open', doors: 1, triangle: 1, view: 'bar' } }));
         assert.deepStrictEqual(to(), { bgL: ['u_msg'], bgC: ['u_bottomWin', 'u_msg'] }, 'a message: closes the normal window and updates the warning state');
         out.setPreload(true);

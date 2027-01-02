@@ -414,7 +414,11 @@ function build(input) {
     TX.msg = { text: msgText, color: value, scale: msgW > P.message.room ? Math.max(0.6, Math.floor(P.message.room / msgW * 100) / 100) : 1 };
     const tri = doorView && !notice ? 0 : (im.triangle || 0);
     const style = doorStyle || (msgText ? 1 : 0);
-    U.bg.u_bottomWin = dwin(!style, C.CAR.bottomWindow);
+    // Only the normal street window is adjustable; the lower edge is fixed.
+    // Door, Check Control and other dedicated warning layouts take precedence.
+    const bottomWin = C.CAR.bottomWindow, height = get('bottomWindowHeight');
+    const h = num(height) ? clamp(Math.round(height), bottomWin.minH, bottomWin.maxH) : bottomWin.h;
+    U.bg.u_bottomWin = dwin(!style, { x: bottomWin.x, y: bottomWin.y + bottomWin.h - h, w: bottomWin.w, h });
     U.bg.u_msg = [style, notice || msgText ? (im.doors || 0) : 0, tri, signOn ? 1 : 0];
     U.bg.u_sign = signOn ? [signSize, sign.glow || 0] : [0, 0];
     show.centre = !doorView;

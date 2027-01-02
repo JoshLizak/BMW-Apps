@@ -82,7 +82,7 @@ const CAR = {
     // Normal-layout opening: only the lower strip where BMW prints the street name.
     // G42 in-car photo: the old y=594 opening exposed the map above the text.
     // Keep its full width for longer names; dedicated door/Check Control windows above are unchanged.
-    bottomWindow: { x: 694, y: 658, w: 532, h: 62, fade: 3 },
+    bottomWindow: { x: 694, y: 658, w: 532, h: 62, fade: 3, minH: 40, maxH: 96 },
     /** BMW's seat-belt telltale, drawn over the panel */
     belt: [587, 663, 626, 700],
 };

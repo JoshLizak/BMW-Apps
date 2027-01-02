@@ -166,6 +166,23 @@ const tests = {
         assert.ok(!S.d.sheet && S.ui.closed === 0);
         S.stop();
     },
+    async 'bottom window height in Vehicle display has a working fine-adjustment picker'() {
+        const S = screen(), key = 'bottomWindowHeight', step = spec.settings.find((s) => s.key === key);
+        S.page.goTab('vehicle');
+        S.draw();
+        go(S, 'set:' + key);
+        await S.press();
+        assert.ok(S.d.sheet);
+        assert.strictEqual(step.steps[S.d.sheet.at], 62);
+        const places = S.d.sheetTargets.slice(0, step.steps.length);
+        assert.strictEqual(places.length, step.steps.length);
+        places.forEach((q) => assert.ok(q.x >= 0 && q.x + q.w <= 1600 && q.y >= 38 && q.y + q.h <= 512));
+        S.turn(-1);
+        await S.press();
+        assert.strictEqual(S.s.get(key), 60);
+        assert.ok(!S.d.sheet && on(S, 'set:' + key));
+        S.stop();
+    },
     async 'the tank by the litre: every size in one list, along the lines, the controller on the one that is set (issue 4)'() {
         for (const extra of [0, 49]) {
             const S = screen({ extra }), eng = engine(S.s), bottom = 512 + extra;

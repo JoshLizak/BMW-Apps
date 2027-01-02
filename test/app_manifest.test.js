@@ -32,7 +32,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'markwwd_mtrack');
         assert.strictEqual(app.title, 'M Track');
-        assert.strictEqual(app.version, '0.6.18');
+        assert.strictEqual(app.version, '0.6.19');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, 'markwwd');
         assert.strictEqual(app.autostart, true);
@@ -78,6 +78,13 @@ module.exports = {
             assert.strictEqual(by[x[0]].default, 'car', x[0]);
             assert.deepStrictEqual(by[x[0]].options.map((o) => o[0]), ['car'].concat(Object.keys(NAMES[x[1]])), x[0]);
         });
+    },
+    'bottom window height: defaults and steps match renderer bounds'() {
+        const w = require(path.join(APP, 'mt_config')).CAR.bottomWindow;
+        const s = app.settings.find((x) => x.key === 'bottomWindowHeight');
+        assert.strictEqual(s.type, 'number');
+        assert.strictEqual(s.default, w.h);
+        assert.deepStrictEqual(s.steps, Array.from({ length: (w.maxH - w.minH) / 2 + 1 }, (_, i) => w.minH + i * 2));
     },
     'every setting the code reads is declared'() {
         const keys = {};
