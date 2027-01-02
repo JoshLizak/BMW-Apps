@@ -210,6 +210,12 @@ function draw(cv, x0, y0, k, m) {
         dial(-1, view.uniforms.fuel.u_value[0], view.uniforms.fuel.u_zone);
         dial(1, view.uniforms.oil.u_value[0], view.uniforms.oil.u_zone);
         const tx = view.texts, CE = C.CENTRE;
+        // As with the fuel gauge preview, approximate the on-cluster hand-drawn figures with the preview's numeric face.
+        const os = C.GAUGE.oilScale, PR = Pz('right'), temp = view.uniforms.oilScale.u_fahrenheit[0] ? 'f' : 'c';
+        os.labels.forEach((p, i) => {
+            const pos = PR(G.mirrorX(p[0], 1), p[1]);
+            cv.text(String(os[temp][i]), pos[0], pos[1], C.GAUGE.labelCap * k * 1.42, hex(pal.value), { align: 'center', font: 'num', literal: true });
+        });
         if (bgU.u_msg[3] && tx.limit.text) {
             const sign = C.PANELS.limit, p = P(sign.cx, sign.cy), radius = sign.r * k;
             cv.circle(p[0], p[1], radius, '#f5f5f5');

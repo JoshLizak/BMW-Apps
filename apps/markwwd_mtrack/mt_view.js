@@ -47,6 +47,7 @@ const EFFECTS = [
     { name: 'bgR', of: 'bg', shader: 'background', part: 'right', rect: C.BACKGROUND.right, zoom: null, z: 0 },
     { name: 'fuel', shader: 'gauge', rect: S.gaugeRect(-1), zoom: 'left', z: 10, sheet: 'fuel' },
     { name: 'oil', shader: 'gauge', rect: S.gaugeRect(1), zoom: 'right', z: 10, sheet: 'oil' },
+    { name: 'oilScale', shader: 'oilScale', rect: S.oilScaleRect(), zoom: 'right', z: 30, sheet: 'oilScale', rows: 2 },
     { name: 'revL', shader: 'bracket', rect: S.bracketRect(-1), zoom: 'centre', z: 10, sheet: 'revL' },
     { name: 'revR', shader: 'bracket', rect: S.bracketRect(1), zoom: 'centre', z: 10, sheet: 'revR' },
     { name: 'centre', shader: 'centre', rect: CE.rect, zoom: 'centre', z: 20, atlas: 'num' },
@@ -113,8 +114,7 @@ function setupScale(i, text) {
 }
 // Unit-aware oil gauge numerals: on top of the existing gauge, not baked into the coloured arc.
 const OS = C.GAUGE.oilScale;
-const OIL_SCALE_TEXTS = OS.labels.map((p, i) => T('oilScale' + i, 'num', OS.cap, p[1], G.mirrorX(p[0], 1), 'center', 96, 0, 3));
-OIL_SCALE_TEXTS.push(T('oilScaleUnit', 'lbl', OS.unitCap, OS.unit[1], G.mirrorX(OS.unit[0], 1), 'center', 48, 0, 2));
+const OIL_SCALE_TEXTS = [T('oilScaleUnit', 'lbl', OS.unitCap, OS.unit[1], G.mirrorX(OS.unit[0], 1), 'center', 48, 0, 2)];
 const STRIP_TEXTS = [
     T('range', 'lbl', ST.cap, ST.baseline, ST.rangeX, 'left', 110, 0, 5),
     T('rangeUnit', 'lbl', ST.unitCap, ST.baseline, ST.rangeX + 70, 'left', 50, 0.5, 3),
@@ -397,13 +397,14 @@ function build(input) {
     U.oil = Object.assign({ u_rect: [ro.x, ro.y, ro.w, ro.h], u_side: [1], u_value: [Math.round(oilV * 1000) / 1000],
         u_zone: [oz(om.cold), oz(om.hot), oz(om.crit), 0] }, dial(oilV), dialCommon);
 
+    U.oilScale = { u_bright: [bright], u_num: pal.value, u_fahrenheit: [u.temp === 'f' ? 1 : 0] };
+
     // text
     const label = rgba(pal.label, bright), value = rgba(pal.value, bright), unit = rgba(pal.label, bright * 0.95);
     const dim = rgba(pal.label, bright * 0.8), accent = rgba(pal.warn, bright);
     const valueCol = (v) => (v === Fm.DASH || v === '-:--' ? dim : value);
     const X_ = {};
     const TX = {};
-    oilMarks.forEach((n, i) => { TX['oilScale' + i] = { text: String(n), color: value }; });
     TX.oilScaleUnit = { text: u.names.temp, color: unit };
     // the message bar, as the M cluster's: an open door, or a Check Control message's own name (plain letters, made
     // to fit), under the bar's line in the bottom row, where the mode stands otherwise; the triangle beside "0"

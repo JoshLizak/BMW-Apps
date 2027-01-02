@@ -14,6 +14,7 @@
 const C = require('./mt_config');
 const G = require('./mt_geom');
 const art = require('./mt_art_car');
+const S = require('./mt_sheets');
 
 const f = (x) => { const s = Number(x).toFixed(5); return s.indexOf('.') < 0 ? s + '.0' : s; };
 
@@ -701,4 +702,20 @@ ${hood}    col = mix(col, vec3(1.0, 0.62, 0.1), 1.0 - smoothstep(1.0, 2.5, abs(p
 `;
 }
 
-module.exports = { background, bracket, centre, shift, gauge, symbol, acc, testPattern };
+/** The two oil numeral scales share one static atlas; the live unit chooses the row. */
+function oilScale() {
+    const r = S.oilScaleRect();
+    return HEAD + `
+uniform sampler2D u_sheet;
+uniform float u_fahrenheit;
+uniform vec3 u_num;
+void main() {
+    vec2 p = u_rect.xy + v_uv * u_rect.zw;
+    vec2 uv = (p - vec2(${f(r.x)}, ${f(r.y)})) / vec2(${f(r.w)}, ${f(r.h)});
+    float a = texture2D(u_sheet, vec2(uv.x, (uv.y + u_fahrenheit) * 0.5)).r;
+    gl_FragColor = vec4(u_num * u_bright, a * u_alive);
+}
+`;
+}
+
+module.exports = { background, bracket, centre, shift, gauge, oilScale, symbol, acc, testPattern };

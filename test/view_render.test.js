@@ -939,7 +939,7 @@ module.exports = {
         assert.ok(Math.abs(near(S0.high[S0.high.length - 1]) - G0.oil.hot) < 6, 'red starts at ' + near(S0.high[S0.high.length - 1]).toFixed(0) + ' C');
     },
     'oil scale: labels, unit and needle track the chosen temperature units exactly'() {
-        const read = (v) => ['oilScale0', 'oilScale1', 'oilScale2', 'oilScaleUnit'].map((k) => v.texts[k].text);
+        const read = (v) => C.GAUGE.oilScale[v.uniforms.oilScale.u_fahrenheit[0] ? 'f' : 'c'].map(String).concat(v.texts.oilScaleUnit.text);
         ['c', 'f'].forEach((unit) => {
             const marks = unit === 'f' ? [130, 220, 310] : [50, 100, 150];
             marks.forEach((n, i) => {
@@ -959,7 +959,9 @@ module.exports = {
         const missing = build(Object.assign({}, T0, { oil: null }), { unitTemp: 'f' });
         assert.strictEqual(missing.uniforms.oil.u_value[0], -1);
         assert.deepStrictEqual(read(missing), ['130', '220', '310', '°F']);
-        assert.ok(V.TEXT.oilScale2.baseline < V.TEXT.oilScale1.baseline && V.TEXT.oilScale1.baseline < V.TEXT.oilScale0.baseline);
+        const labels = C.GAUGE.oilScale.labels;
+        assert.ok(labels[2][1] < labels[1][1] && labels[1][1] < labels[0][1]);
+        assert.ok(!V.TEXT.oilScale0 && !V.TEXT.oilScale1 && !V.TEXT.oilScale2);
         // Largest realistic supported performance readouts, including the fifth line added in v0.6.12.
         const perf = build(Object.assign({}, T0, { oil: 150, transOilC: 160, iatC: 150, chgC: 180, boostPeakBar: 2.54 }),
             { unitTemp: 'f', rightOverview: 'performance' }, { bc: { page: 'setup' } });
@@ -968,13 +970,49 @@ module.exports = {
             const w = F.width(F[t.face], s.text, t.cap, t.spacing) * z.k * sc, h = t.cap * z.k * sc;
             return { x: a[0] - (t.align === 'center' ? w / 2 : 0), y: a[1] - h, w, h };
         };
-        ['oilScale0', 'oilScale1', 'oilScale2', 'oilScaleUnit'].forEach((oilLabel) => {
-            for (let row = 0; row < 5; row++) assert.ok(!overlap(boxOf(oilLabel), boxOf('setup' + row)), oilLabel + ' overlaps performance row ' + row);
+        const z = Geo.zoomOf('right');
+        const boxes = labels.map((p, i) => {
+            const a = Geo.toPanel(z, Geo.mirrorX(p[0], 1), p[1]), h = C.GAUGE.labelCap * z.k;
+            const w = Math.max(...['c', 'f'].map((unit) => S.gaugeNumberWidth(C.GAUGE.oilScale[unit][i], C.GAUGE.labelCap))) * z.k;
+            return { x: a[0] - w / 2, y: a[1] - h, w, h };
+        }).concat([boxOf('oilScaleUnit')]);
+        boxes.forEach((b, i) => {
+            for (let row = 0; row < 5; row++) assert.ok(!overlap(b, boxOf('setup' + row)), 'oil label ' + i + ' overlaps performance row ' + row);
+            assert.ok(b.y + b.h < C.CAR.stripY - 4);
         });
-        ['oilScale0', 'oilScale1', 'oilScale2', 'oilScaleUnit'].forEach((k) => {
-            const spec = V.TEXT[k], z = Geo.zoomOf(spec.zoom);
-            assert.ok(Geo.toPanel(z, spec.x, spec.baseline)[1] < C.CAR.stripY - 4);
+    },
+    'oil scale: common fuel figures, both unit rows fully drawn, no clipped edges'() {
+        const Sheet = require(A + 'mt_raster').Sheet, h = C.GAUGE.labelCap;
+        ['0', '1', '2'].forEach((digit) => {
+            const a = new Sheet(80, 80), b = new Sheet(80, 80);
+            S.figure(a, digit, 40, 40, h);
+            S.gaugeNumber(b, digit, 40, 40 + h / 2, h);
+            assert.deepStrictEqual(a.data, b.data, 'identical shared glyph ' + digit);
         });
+        const rs = S.oilScaleSheet(), r = rs.rect, sh = rs.sheet;
+        assert.strictEqual(sh.h, 2 * r.h);
+        ['c', 'f'].forEach((unit, u) => {
+            C.GAUGE.oilScale.labels.forEach((p, i) => {
+                const baseline = p[1] - r.y + u * r.h, x = Geo.mirrorX(p[0], 1) - r.x;
+                const label = String(C.GAUGE.oilScale[unit][i]), w = S.gaugeNumberWidth(label, h);
+                const ref = new Sheet(sh.w, sh.h, r.x, r.y);
+                S.gaugeNumber(ref, label, x + r.x, p[1] + u * r.h, h);
+                let ink = 0;
+                for (let y = Math.floor(baseline - h - 1); y <= baseline; y++) {
+                    for (let xx = Math.floor(x - w / 2 - 1); xx <= Math.ceil(x + w / 2 + 1); xx++) {
+                        const index = y * sh.w + xx;
+                        assert.strictEqual(sh.data[index], ref.data[index]);
+                        if (sh.data[index] > 128) ink++;
+                    }
+                }
+                assert.ok(ink > 70 * label.length, unit + ' ' + i + ' has ink');
+            });
+        });
+        for (let y = 0; y < sh.h; y++) for (let x = 0; x < sh.w; x++) {
+            if (x === 0 || x === sh.w - 1 || y % r.h === 0 || y % r.h === r.h - 1) assert.strictEqual(sh.data[y * sh.w + x], 0);
+        }
+        assert.strictEqual(require('crypto').createHash('sha256').update(S.gaugeSheet('fuel').sheet.data).digest('hex'),
+            '7ef5377db6ff012965136dc64eeced31e7d18e6c621639e2568a6fd6676f85d1', 'unchanged fuel art');
     },
     'dials: both textures contain mirrored fill below the print without leaking into the range row'() {
         const left = S.gaugeSheet('fuel'), right = S.gaugeSheet('oil');

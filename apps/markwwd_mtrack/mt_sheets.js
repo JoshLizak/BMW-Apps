@@ -215,7 +215,7 @@ function gaugeLabelPos(s, side) {
 }
 
 /**
- * The dial's figures, squarer and narrower than the rev scale's (F.track), centred on (x, y) and h px tall: 0, 1, 2 and
+ * The dial's figures, squarer and narrower than the rev scale's (F.track), centred on (x, y) and h px tall: 0, 1, 2, 3, 5 and
  * 1/2 (a small raised 1, a slash and a small lowered 2).
  */
 function figure(sh, v, x, y, h) {
@@ -229,7 +229,11 @@ function figure(sh, v, x, y, h) {
         bar(0.02, -0.5, 0.3, 0.5);
     } else if (v === '2') {
         bar(-0.46, -0.5, 0.44, -0.28); bar(0.2, -0.46, 0.48, 0.1); bar(-0.44, -0.11, 0.44, 0.11); bar(-0.48, -0.08, -0.2, 0.46); bar(-0.46, 0.28, 0.48, 0.5);
-    } else {
+    } else if (v === '3') {
+        bar(-0.46, -0.5, 0.44, -0.28); bar(0.2, -0.46, 0.48, 0.46); bar(-0.36, -0.11, 0.44, 0.11); bar(-0.46, 0.28, 0.44, 0.5);
+    } else if (v === '5') {
+        bar(-0.44, -0.5, 0.46, -0.28); bar(-0.48, -0.46, -0.2, 0.1); bar(-0.44, -0.11, 0.44, 0.11); bar(0.2, -0.08, 0.48, 0.46); bar(-0.46, 0.28, 0.46, 0.5);
+    } else if (v === '0') {
         // 0: a frame with softly rounded corners, its uprights a little stronger than its bars
         const box = (px, py, w, k, r) => { const dx = Math.abs(px) - w + r, dy = Math.abs(py) - k + r; return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - r; };
         for (let j = Math.floor(y - h / 2 - sh.oy) - 1; j <= Math.ceil(y + h / 2 - sh.oy) + 1; j++) {
@@ -239,6 +243,28 @@ function figure(sh, v, x, y, h) {
             }
         }
     }
+}
+
+// The oil scale uses the same figures, with the fuel gauge's exact height.
+function gaugeNumberWidth(str, h) {
+    return String(str).split('').reduce((w, v) => w + (v === '1' ? 0.6 : v === '0' ? 0.91 : 0.96) * h, 0) + (String(str).length - 1) * 0.16 * h;
+}
+function gaugeNumber(sh, str, x, baseline, h) {
+    str = String(str);
+    let left = x - gaugeNumberWidth(str, h) / 2;
+    str.split('').forEach((v) => {
+        const w = gaugeNumberWidth(v, h);
+        figure(sh, v, left + w / 2, baseline - h / 2, h);
+        left += w + 0.16 * h;
+    });
+}
+function oilScaleRect() { return { x: 1616, y: 462, w: 136, h: 154 }; }
+function oilScaleSheet() {
+    const r = oilScaleRect(), gc = C.GAUGE, os = gc.oilScale, sh = new Sheet(r.w, r.h * 2, r.x, r.y);
+    ['c', 'f'].forEach((unit, i) => {
+        os.labels.forEach((p, n) => gaugeNumber(sh, os[unit][n], G.mirrorX(p[0], 1), p[1] + i * r.h, gc.labelCap));
+    });
+    return { rect: r, sheet: sh };
 }
 
 function gaugeSheet(kind, opts) {
@@ -396,4 +422,4 @@ function panelSheet() {
     return sh;
 }
 
-module.exports = { limRect, limSheet, panelSheet, bracketRect, gaugeRect, mirrorRect, numeralPos, bracketSheet, gaugeLine, gaugeSheet, gaugeLabelPos };
+module.exports = { limRect, limSheet, panelSheet, bracketRect, gaugeRect, mirrorRect, numeralPos, bracketSheet, gaugeLine, gaugeSheet, gaugeLabelPos, figure, gaugeNumber, gaugeNumberWidth, oilScaleRect, oilScaleSheet };

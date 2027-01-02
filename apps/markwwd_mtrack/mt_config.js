@@ -175,13 +175,13 @@ const GAUGE = {
     fill: 78, rim: 3.7, body: 0.5, edge: [[258.2, 632.6], [305.5, 614.2]], sep: { fuel: [0.125, 0.25], oil: [0.125] },
     // the soft light inside the line between its coloured ends
     glow: { level: 0.38, deep: 44, from: 0.15, to: 0.78 },
-    // Baked fuel figures. Oil labels are separate text layers so they stay white and follow unit changes.
+    // Shared hand-drawn gauge numerals. Oil figures have their own white overlay.
     labels: { fuel: [[276.8, 606.1, 10], [186.5, 559.1, 18], [171.4, 454.1, 7]], oil: [] },
     numbers: { fuel: ['0', '1/2', '1'], oil: [] },
     labelCap: 21,
     // Oil scale: left-frame centres and baselines, mirrored onto the right gauge.
     // Keep the unit above the temperature/oil-can symbol and the figures inside the dial.
-    oilScale: { labels: [[267, 611], [218, 548], [209, 487]], cap: 23,
+    oilScale: { labels: [[267, 611], [218, 548], [209, 487]],
         unit: [127, 585], unitCap: 17, c: [50, 100, 150], f: [130, 220, 310] },
     // outside the line's lower part: a symbol with a word under it (DIESEL; COLD while the oil is cold)
     symbol: { pump: [121.0, 597.5], arrow: [150.0, 616.0], can: [146.0, 612.5], word: { fuel: [150.5, 649.0], oil: [146.0, 649.0] }, cap: 18 },

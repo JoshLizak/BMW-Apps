@@ -263,6 +263,7 @@ class ClusterOut extends EventEmitter {
             this.cr.pixels(this.refs['sheet:fuel'], null, S.gaugeSheet('fuel', { word }).sheet.data);
             if (this.gaugeWord === null) {
                 this.cr.pixels(this.refs['sheet:oil'], null, S.gaugeSheet('oil').sheet.data);
+                this.cr.pixels(this.refs['sheet:oilScale'], null, S.oilScaleSheet().sheet.data);
                 this.cr.pixels(this.refs['sheet:lim'], null, S.limSheet().sheet.data);
             }
             this.gaugeWord = word;
