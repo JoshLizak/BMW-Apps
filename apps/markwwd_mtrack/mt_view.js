@@ -111,6 +111,10 @@ function setupScale(i, text) {
     const s = SETUP_TEXTS[i], w = F.width(F.lbl, text || '', s.cap, s.spacing);
     return w <= SETUP_ROOM[i] ? 1 : Math.max(0.6, Math.floor(SETUP_ROOM[i] / w * 100) / 100);
 }
+// Unit-aware oil gauge numerals: on top of the existing gauge, not baked into the coloured arc.
+const OS = C.GAUGE.oilScale;
+const OIL_SCALE_TEXTS = OS.labels.map((p, i) => T('oilScale' + i, 'num', OS.cap, p[1], G.mirrorX(p[0], 1), 'center', 96, 0, 3));
+OIL_SCALE_TEXTS.push(T('oilScaleUnit', 'lbl', OS.unitCap, OS.unit[1], G.mirrorX(OS.unit[0], 1), 'center', 48, 0, 2));
 const STRIP_TEXTS = [
     T('range', 'lbl', ST.cap, ST.baseline, ST.rangeX, 'left', 110, 0, 5),
     T('rangeUnit', 'lbl', ST.unitCap, ST.baseline, ST.rangeX + 70, 'left', 50, 0.5, 3),
@@ -136,7 +140,7 @@ const TEXTS = [
     T('off', 'lbl', P.off.cap, P.off.baseline, P.off.x, 'right', 80, 1.5, 4),
     T('tyreBar', 'lbl', 21, TY.header.bar, TY.header.x, 'left', 70, 0.5, 4),
     T('tyreDeg', 'lbl', 20, TY.header.deg, TY.header.x, 'left', 50, 0, 3),
-].concat(TYRE_TEXTS, ENGINE_TEXTS, BC_TEXTS, SETUP_TEXTS, STRIP_TEXTS);
+].concat(TYRE_TEXTS, ENGINE_TEXTS, BC_TEXTS, SETUP_TEXTS, OIL_SCALE_TEXTS, STRIP_TEXTS);
 // `rect` and `size` in design coordinates, `place` and `psize` on the panel: every text but the bottom row's grows
 // with the layout (C.ZOOM), the bottom row keeps BMW's strip
 const GROUP = {};
@@ -147,7 +151,7 @@ GROUP.limit = null; GROUP.limSet = null;           // and so are M Track's own s
 GROUP.doorSpeed = null; GROUP.doorUnit = null;     // the small speed above BMW's door picture
 TYRE_TEXTS.concat(ENGINE_TEXTS).forEach((t) => { GROUP[t.name] = 'left'; });
 GROUP.tyreBar = 'left'; GROUP.tyreDeg = 'left';
-BC_TEXTS.concat(SETUP_TEXTS).forEach((t) => { GROUP[t.name] = 'right'; });
+BC_TEXTS.concat(SETUP_TEXTS, OIL_SCALE_TEXTS).forEach((t) => { GROUP[t.name] = 'right'; });
 TEXTS.forEach((t) => {
     t.rect = textRect(F[t.face], t.cap, t.baseline, t.x, t.align, t.w);
     t.zoom = Object.prototype.hasOwnProperty.call(GROUP, t.name) ? GROUP[t.name] : 'centre';
@@ -383,9 +387,12 @@ function build(input) {
     const rf = S.gaugeRect(-1);
     U.fuel = Object.assign({ u_rect: [rf.x, rf.y, rf.w, rf.h], u_side: [-1], u_value: [Math.round(fuelV * 1000) / 1000],
         u_zone: [-1, 2, 0, lowFuel ? 1 : 0] }, dial(fuelV), dialCommon);
-    const om = Gc.oil, oilV = num(t.oil) ? clamp((t.oil - om.min) / (om.max - om.min), 0, 1) : -1;
+    const om = Gc.oil, oilMarks = Gc.oilScale[u.temp];
+    const toC = (v) => u.temp === 'f' ? (v - 32) * 5 / 9 : v;
+    const oilMin = toC(oilMarks[0]), oilMax = toC(oilMarks[2]);
+    const oilV = num(t.oil) ? clamp((t.oil - oilMin) / (oilMax - oilMin), 0, 1) : -1;
     const ro = S.gaugeRect(1);
-    const oz = (c) => Math.round((c - om.min) / (om.max - om.min) * 1000) / 1000;
+    const oz = (c) => Math.round((c - oilMin) / (oilMax - oilMin) * 1000) / 1000;
     // the oil: COLD below the first, the fill amber from hot and red from critical (the shader's zones)
     U.oil = Object.assign({ u_rect: [ro.x, ro.y, ro.w, ro.h], u_side: [1], u_value: [Math.round(oilV * 1000) / 1000],
         u_zone: [oz(om.cold), oz(om.hot), oz(om.crit), 0] }, dial(oilV), dialCommon);
@@ -396,6 +403,8 @@ function build(input) {
     const valueCol = (v) => (v === Fm.DASH || v === '-:--' ? dim : value);
     const X_ = {};
     const TX = {};
+    oilMarks.forEach((n, i) => { TX['oilScale' + i] = { text: String(n), color: value }; });
+    TX.oilScaleUnit = { text: u.names.temp, color: unit };
     // the message bar, as the M cluster's: an open door, or a Check Control message's own name (plain letters, made
     // to fit), under the bar's line in the bottom row, where the mode stands otherwise; the triangle beside "0"
     // (with a door open, the notice's own caption)

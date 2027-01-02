@@ -938,6 +938,44 @@ module.exports = {
         assert.ok(Math.abs(near(S0.low[0]) - G0.oil.cold) < 6, 'blue ends at ' + near(S0.low[0]).toFixed(0) + ' C');
         assert.ok(Math.abs(near(S0.high[S0.high.length - 1]) - G0.oil.hot) < 6, 'red starts at ' + near(S0.high[S0.high.length - 1]).toFixed(0) + ' C');
     },
+    'oil scale: labels, unit and needle track the chosen temperature units exactly'() {
+        const read = (v) => ['oilScale0', 'oilScale1', 'oilScale2', 'oilScaleUnit'].map((k) => v.texts[k].text);
+        ['c', 'f'].forEach((unit) => {
+            const marks = unit === 'f' ? [130, 220, 310] : [50, 100, 150];
+            marks.forEach((n, i) => {
+                const oil = unit === 'f' ? (n - 32) * 5 / 9 : n;
+                const view = build(Object.assign({}, T0, { oil }), { unitTemp: unit });
+                assert.deepStrictEqual(read(view), marks.map(String).concat(unit === 'f' ? '°F' : '°C'));
+                assert.strictEqual(view.uniforms.oil.u_value[0], i / 2);
+                const ptr = Geo.gaugeNeedle(i / 2).at;
+                assert.ok(Math.abs(view.uniforms.oil.u_ptr[0] - ptr[0]) < 0.01);
+                // Warning zone fractions represent the same physical Celsius temperatures in both scales.
+                const min = unit === 'f' ? (130 - 32) * 5 / 9 : 50;
+                ['cold', 'hot', 'crit'].forEach((k, n) => assert.ok(Math.abs(min + view.uniforms.oil.u_zone[n] * 100 - C.GAUGE.oil[k]) < 0.1));
+            });
+        });
+        const us = build(T0, { unitTemp: 'car' }, { car: { temp: 'f' } });
+        assert.deepStrictEqual(read(us), ['130', '220', '310', '°F']);
+        const missing = build(Object.assign({}, T0, { oil: null }), { unitTemp: 'f' });
+        assert.strictEqual(missing.uniforms.oil.u_value[0], -1);
+        assert.deepStrictEqual(read(missing), ['130', '220', '310', '°F']);
+        assert.ok(V.TEXT.oilScale2.baseline < V.TEXT.oilScale1.baseline && V.TEXT.oilScale1.baseline < V.TEXT.oilScale0.baseline);
+        // Largest realistic supported performance readouts, including the fifth line added in v0.6.12.
+        const perf = build(Object.assign({}, T0, { oil: 150, transOilC: 160, iatC: 150, chgC: 180, boostPeakBar: 2.54 }),
+            { unitTemp: 'f', rightOverview: 'performance' }, { bc: { page: 'setup' } });
+        const boxOf = (k) => {
+            const t = V.TEXT[k], s = perf.texts[k], z = Geo.zoomOf(t.zoom), a = Geo.toPanel(z, t.x, t.baseline), sc = s.scale || 1;
+            const w = F.width(F[t.face], s.text, t.cap, t.spacing) * z.k * sc, h = t.cap * z.k * sc;
+            return { x: a[0] - (t.align === 'center' ? w / 2 : 0), y: a[1] - h, w, h };
+        };
+        ['oilScale0', 'oilScale1', 'oilScale2', 'oilScaleUnit'].forEach((oilLabel) => {
+            for (let row = 0; row < 5; row++) assert.ok(!overlap(boxOf(oilLabel), boxOf('setup' + row)), oilLabel + ' overlaps performance row ' + row);
+        });
+        ['oilScale0', 'oilScale1', 'oilScale2', 'oilScaleUnit'].forEach((k) => {
+            const spec = V.TEXT[k], z = Geo.zoomOf(spec.zoom);
+            assert.ok(Geo.toPanel(z, spec.x, spec.baseline)[1] < C.CAR.stripY - 4);
+        });
+    },
     'dials: both textures contain mirrored fill below the print without leaking into the range row'() {
         const left = S.gaugeSheet('fuel'), right = S.gaugeSheet('oil');
         const w = left.rect.w, h = left.rect.h, size = w * h;
